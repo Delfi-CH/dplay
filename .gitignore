@@ -1,0 +1,9 @@
+dplay*
+test
+*.o
+build
+nob.old
+nob
+configure.old
+configure
+src/config.h

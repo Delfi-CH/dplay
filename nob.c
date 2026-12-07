@@ -1,0 +1,167 @@
+#define FLAG_IMPLEMENTATION
+#include "thirdparty/flag.h"
+#define NOB_IMPLEMENTATION
+#include "thirdparty/nob.h"
+
+#include "src/config.h"
+
+#ifndef TARGET
+    #define TARGET 1
+#endif
+
+#define T_LINUX 1
+#define T_MINGW 3
+#define T_WIN32 2
+
+Procs procs = {0};
+
+void usage(FILE *stream)
+{
+    fprintf(stream, "Usage: ./nob [OPTIONS] [--] [ARGS]\n");
+    fprintf(stream, "OPTIONS:\n");
+    flag_print_options(stream);
+}
+
+bool build_file(char *infile, char *outfile, char *cc, Flag_List *cflags) {
+    Cmd cmd = {0};
+    cmd_append(&cmd, cc);
+    for (size_t i = 0; i < cflags->count; ++i)
+    {
+        cmd_append(&cmd, cflags->items[i]);
+    }
+    cmd_append(&cmd, infile);
+    cmd_append(&cmd, "-o", outfile);
+    if(!cmd_run(&cmd, .async = &procs)) return false;
+    return true;
+}
+
+bool do_link(char *cc, char *outfile) {
+    Cmd cmd = {0};
+    cmd_append(&cmd, cc);
+    cmd_append(&cmd, BUILDDIR"main.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o");
+    #if defined(BUILD_NOGUI) && TARGET != T_WIN32
+        cmd_append(&cmd, BUILDDIR"nogui.o");
+    #else
+        NOB_TODO("Implement tty on msvc systems");
+    #endif
+
+    #ifdef BUILD_GUI
+        #if TARGET == T_LINUX
+            cmd_append(&cmd, BUILDDIR"gui.o", BUILDDIR"tinyfiledialogs.o", THIRDPARTYDIR"raylib-6.2_linux_amd64/lib/libraylib.a");
+        #elif TARGET == T_MINGW
+            cmd_append(&cmd, BUILDDIR"gui.o", BUILDDIR"tinyfiledialogs.o", THIRDPARTYDIR"raylib-6.2_win64_mingw-w64/lib/libraylib.a");
+        #elif TARGET == T_WIN32
+            NOB_TODO("Implement msvc");
+        #endif
+    #endif
+
+    cmd_append(&cmd, "-o", outfile);
+
+    #if TARGET == T_LINUX
+        cmd_append(&cmd, "-lpthread", "-lm");
+        #ifdef BUILD_GUI
+            cmd_append(&cmd, "-lX11");
+        #endif
+        #ifdef BUILD_NOGUI
+            cmd_append(&cmd, "-lreadline");
+        #endif
+    #elif TARGET == T_MINGW
+        cmd_append(&cmd, "-lpthread", "-lwinmm");
+        #ifdef BUILD_GUI
+            cmd_append(&cmd, "-lopengl32", "-lgdi32", "-lole32", "-lcomdlg32");
+        #endif
+        #ifdef BUILD_NOGUI
+            cmd_append(&cmd, "-lreadline");
+        #endif
+    #elif TARGET == T_WIN32
+        NOB_TODO("Implement msvc");
+    #endif
+
+    return cmd_run(&cmd);
+}
+
+int main(int argc, char **argv) {
+    NOB_GO_REBUILD_URSELF(argc, argv);
+
+    bool *help = flag_bool("-help", false, "Print this message and exit.");
+    bool *clean = flag_bool("-clean", false, "Clean the source tree.");
+    bool *install = flag_bool("-install", false, "Install the program.");
+
+    char **cc_command = flag_str("-cc", CC, "What C Compiler to use.");
+    char **destdir = flag_str("-destdir", "/", "Where to install the library.");
+    char **prefix = flag_str("-prefix", "usr/", "Prefix for the system library directory.");
+    char **bindir = flag_str("-bindir", "bin/", "System library directory.");
+    Flag_List cflags = {0};
+    flag_list_append(const char *, &cflags, "-Wall");
+    flag_list_append(const char *, &cflags, "-Werror");
+    flag_list_append(const char *, &cflags, "-Wextra");
+    flag_list_append(const char *, &cflags, "-pedantic");
+    flag_list_append(const char *, &cflags, "-c");
+    flag_list_var(&cflags, "-cflags", "Additional Flags passed to the C Compiler");
+
+    if (!flag_parse(argc, argv))
+    {
+        usage(stderr);
+        flag_print_error(stderr);
+        exit(1);
+    }
+
+    if (*help)
+    {
+        usage(stdout);
+        exit(0);
+    }
+
+    if (*clean) {
+        delete_file(BUILDDIR"gui.o");
+        delete_file(BUILDDIR"main.o");
+        delete_file(BUILDDIR"miniaudio.o");
+        delete_file(BUILDDIR"misc.o");
+        delete_file(BUILDDIR"nogui.o");
+        delete_file(BUILDDIR"play.o");
+        delete_file(BUILDDIR"tinyfiledialogs.o");
+        delete_file("dplay");
+        delete_file("dplay.exe");
+        return 0;
+    }
+
+    if (*install) {
+        NOB_TODO("Implement install");
+        return 0;
+    }
+
+    if (!nob_mkdir_if_not_exists(BUILDDIR)) return 1;
+
+    if (!build_file(SRCDIR"misc.c", BUILDDIR"misc.o", *cc_command, &cflags)) return 1;
+    if (!build_file(SRCDIR"play.c", BUILDDIR"play.o", *cc_command, &cflags)) return 1;
+    if (!build_file(SRCDIR"main.c", BUILDDIR"main.o", *cc_command, &cflags)) return 1;
+    Flag_List tmp_cflags = cflags;
+    flag_list_append(const char *, &tmp_cflags, "-x");
+    flag_list_append(const char *, &tmp_cflags, "c");
+    flag_list_append(const char *, &tmp_cflags, "-DMINIAUDIO_IMPLEMENTATION");
+    if (!build_file(THIRDPARTYDIR"miniaudio.h", BUILDDIR"miniaudio.o", *cc_command, &tmp_cflags)) return 1;
+
+    #ifdef BUILD_GUI
+        if (!build_file(SRCDIR"gui.c", BUILDDIR"gui.o", *cc_command, &cflags)) return 1;
+        #if TARGET == T_MINGW || TARGET == T_WIN32
+            Flag_List tmp_cflags2 = cflags;
+            flag_list_append(const char *, &tmp_cflags2, "-Wno-cast-function-type");
+            if (!build_file(THIRDPARTYDIR"tinyfiledialogs/tinyfiledialogs.c", BUILDDIR"tinyfiledialogs.o", *cc_command, &tmp_cflags2)) return 1;
+        #else 
+            if (!build_file(THIRDPARTYDIR"tinyfiledialogs/tinyfiledialogs.c", BUILDDIR"tinyfiledialogs.o", *cc_command, &cflags)) return 1;
+        #endif
+    #endif
+    #ifdef BUILD_NOGUI
+        if (!build_file(SRCDIR"nogui.c", BUILDDIR"nogui.o", *cc_command, &cflags)) return 1;
+    #endif
+
+    if (!procs_flush(&procs))
+        return 1;
+
+    #if TARGET == T_MINGW || TARGET == T_WIN32
+        if (!do_link(*cc_command, "dplay.exe")) return 1;
+    #else
+        if (!do_link(*cc_command, "dplay")) return 1;
+    #endif
+    return 0;
+}

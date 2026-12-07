@@ -1,0 +1,276 @@
+#define FLAG_IMPLEMENTATION
+#include "thirdparty/flag.h"
+#define NOB_IMPLEMENTATION
+#include "thirdparty/nob.h"
+
+#define print(...) nob_log(NOB_INFO, __VA_ARGS__)
+
+void usage(FILE *stream)
+{
+    fprintf(stream, "Usage: ./configure [OPTIONS] [--] [ARGS]\n");
+    fprintf(stream, "OPTIONS:\n");
+    flag_print_options(stream);
+}
+
+enum compilers {
+    GCC,
+    CC,
+    CLANG,
+    MINGW_GCC,
+    MSVC,
+    OTHER
+};
+
+enum compilers strtocompiler(const char *str) {
+    if (strcasecmp("gcc", str) == 0) {
+        return GCC;
+    } else if (strcasecmp("clang", str) == 0) {
+        return CLANG;
+    } else if (strcasecmp("mingw", str) == 0) {
+        return MINGW_GCC;
+    } else if (strcasecmp("mingw-gcc", str) == 0) {
+        return MINGW_GCC;
+    } else if (strcasecmp("msvc", str) == 0) {
+        return MSVC;
+    } else if (strcasecmp("cl", str) == 0) {
+        return MSVC;
+    } else if (strcasecmp("cc", str) == 0) {
+        return CC;
+    }
+    return OTHER;
+}
+
+char *compilertostr(enum compilers c) {
+    switch (c)
+    {
+    case CC:
+        return "cc";
+    case MINGW_GCC:
+    case GCC:
+        return "gcc";
+    case CLANG:
+        return "clang";
+    case MSVC:
+        return "cl";
+    default:
+        return "unknown";
+    }
+}
+
+struct build_config {
+    bool enable_gui;
+    bool enable_nogui;
+    bool bundle;
+
+    char *cc_command;
+    char *prefix;
+    char *bin_path;
+    
+    bool host_is_win32;
+    bool host_is_linux;
+    bool target_is_win32;
+    bool target_is_linux;
+    bool target_is_mingw;
+    enum compilers compiler;
+
+    char *build_dir;
+    char *source_dir;
+    char *thirdparty_dir;
+    char *res_dir;
+};
+
+void print_config(struct build_config *conf) {
+    print("Host enviroment: %s", conf->host_is_win32 ? "Windows NT  (win32)" : conf->host_is_linux ? "Linux": "unknown");
+    print("Tool prefix: %s", conf->prefix);
+    switch (conf->compiler)
+    {
+    case CC:
+        print("Target system: Linux");
+        print("Target compiler: %s%scc", conf->bin_path, conf->prefix);
+        break;
+    case GCC:
+        print("Target system: Linux");
+        print("Target compiler: %s%sgcc", conf->bin_path, conf->prefix);
+        break;
+    case CLANG:
+        print("Target system:  Linux");
+        print("Target compiler: %sclang", conf->bin_path);
+        break;
+    case MSVC: 
+        print("Target system: Windows NT (win32)");
+        print("Target compiler: cl (MSVC)");
+        break;
+    case MINGW_GCC:
+        print("Target system: Windows NT (win32)");
+        print("Target compiler: %sgcc (mingw gcc)", conf->bin_path);
+        break;
+    default:
+        print("Target system: unknown");
+        print("Target compiler: unknown");
+        break;
+    }
+    print("Building gui: %s", conf->enable_gui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Building terminal interface: %s", conf->enable_nogui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Bundling app: %s", conf->bundle ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Source directory: %s", conf->source_dir);
+    print("Build directory: %s", conf->build_dir);
+    print("Thirdparty directory: %s", conf->thirdparty_dir);
+    print("Resources directory: %s", conf->res_dir);
+}
+
+bool write_config(struct build_config *conf, bool force) {
+    if (force) {
+        delete_file(temp_sprintf("%sconfig.h", conf->source_dir));
+    }
+    if (file_exists(temp_sprintf("%sconfig.h", conf->source_dir)) == 1) {
+        print("Config already exists at %sconfig.h!", conf->source_dir);
+        print("======================================================================");
+        print("Edit %sconfig.h to configure the build, then recompile and run nob to build the project", conf->source_dir);
+        print("'cc nob.c -o nob && ./nob'");
+        print("======================================================================");
+        return true;
+    }
+    String_Builder sb = {0};
+    sb_append_cstr(&sb, "#ifndef DPLAY_CONFIG_H_\n");
+    sb_append_cstr(&sb, "#define DPLAY_CONFIG_H_\n");
+    sb_append_cstr(&sb, "\n");
+    if (conf->enable_gui) {
+        sb_append_cstr(&sb, "#define BUILD_GUI\n");
+    }
+    if (conf->enable_nogui) {
+        sb_append_cstr(&sb, "#define BUILD_NOGUI\n");
+    }
+    if (conf->bundle) {
+        sb_append_cstr(&sb, "#define BUILD_BUNLDE\n");
+    }
+sb_append_cstr(&sb, "#define PREFIX ");
+    sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->prefix));
+    sb_append_cstr(&sb, "\n");
+
+    sb_append_cstr(&sb, "#define TOOL_PATH ");
+    sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->bin_path));
+    sb_append_cstr(&sb, "\n");
+
+    sb_append_cstr(&sb, "#define CC ");
+    char *cc = compilertostr(conf->compiler);
+    sb_append_cstr(&sb, temp_sprintf("\"%s%s%s\"", conf->bin_path, conf->prefix, cc));
+    sb_append_cstr(&sb, "\n");
+
+    sb_append_cstr(&sb, "#define TARGET ");
+    sb_append_cstr(&sb, temp_sprintf("%d", conf->target_is_linux ? 1 : conf->target_is_win32 ? conf->target_is_mingw ? 3 : 2 : 0));
+    sb_append_cstr(&sb, "\n");
+
+    sb_append_cstr(&sb, "#define SRCDIR ");
+    sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->source_dir));
+    sb_append_cstr(&sb, "\n");
+
+    sb_append_cstr(&sb, "#define THIRDPARTYDIR ");
+    sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->thirdparty_dir));
+    sb_append_cstr(&sb, "\n");
+
+    sb_append_cstr(&sb, "#define BUILDDIR ");
+    sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->build_dir));
+    sb_append_cstr(&sb, "\n");
+
+    sb_append_cstr(&sb, "#define RESDIR ");
+    sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->res_dir));
+    sb_append_cstr(&sb, "\n");
+    sb_append_cstr(&sb, "#endif\n");
+    if (!nob_write_entire_file(temp_sprintf("%sconfig.h", conf->source_dir), sb.items, sb.count)) return false;
+    print("Wrote configuration to %sconfig.h", conf->source_dir);
+    print("======================================================================");
+    print("Edit %sconfig.h to configure the build, then recompile and run nob to build the project", conf->source_dir);
+    print("'cc nob.c -o nob && ./nob'");
+    print("======================================================================");
+    return true;
+}
+
+int main(int argc, char **argv) {
+    NOB_GO_REBUILD_URSELF(argc, argv);
+    struct build_config conf = {0};
+    conf.source_dir = "src/";
+    
+    bool *help = flag_bool("-help", false, "Print this message and exit.");
+    bool *force = flag_bool("-force", false, "Forcefully overwrite configuration.");
+
+    bool *enable_gui = flag_bool("-enable-gui", true, "Build with GUI support.");
+    bool *disable_gui = flag_bool("-disable-gui", false, "Build without GUI support.");
+    bool *enable_tty = flag_bool("-enable-tty", true, "Build with TTY support.");
+    bool *disable_tty = flag_bool("-disable-tty", false, "Build without TTY support.");
+    bool *enable_bundle = flag_bool("-enable-bundle", false, "Bundle the app.");
+    bool *disable_bundle = flag_bool("-disable-bundle", false, "Dont bunlde the app.");
+
+    char **compiler = flag_str("-compiler-family", "cc", "Set the compiler family (available values: cc, gcc, clang, mingw-gcc, msvc, cl).");
+    flag_str_var(&conf.bin_path, "-path", "", "Path to the tool binaries. Leave empty to use $PATH.");
+    flag_str_var(&conf.prefix, "-prefix", "", "Prefix for the tools (e.g. x86_64-w64-mingw32-).");
+
+    flag_str_var(&conf.build_dir, "-build-dir", "build/", "Set the build directory.");
+    flag_str_var(&conf.thirdparty_dir, "-thirdparty-dir", "thirdparty/", "Set the thirdparty directory.");
+    flag_str_var(&conf.res_dir, "-res-dir", "res/", "Set the resources directory.");
+
+    if (!flag_parse(argc, argv))
+    {
+        usage(stderr);
+        flag_print_error(stderr);
+        exit(1);
+    }
+
+    if (*help)
+    {
+        usage(stdout);
+        exit(0);
+    }
+
+    if (*disable_gui) {
+        conf.enable_gui = false;
+    } else if (*enable_gui) {
+        conf.enable_gui = true;
+    }
+    if (*disable_tty) {
+        conf.enable_nogui = false;
+    } else if (*enable_tty) {
+        conf.enable_nogui = true;
+    }
+    if (*disable_bundle) {
+        conf.bundle = false;
+    } else if (*enable_bundle) {
+        conf.bundle = true;
+    }
+
+    conf.compiler = strtocompiler(*compiler);
+
+    #ifdef _WIN32
+        conf.host_is_win32 = true;
+        conf.host_is_linux = false;
+    #else
+        conf.host_is_win32 = false;
+        conf.host_is_linux = true;
+    #endif
+
+    switch (conf.compiler) {
+        case CC:
+        case GCC:
+        case CLANG:
+            conf.target_is_win32 = false;
+            conf.target_is_linux = true;
+            break;
+        case MSVC:
+            conf.target_is_win32 = true;
+            conf.target_is_linux = false;
+            break;
+        case MINGW_GCC:
+            conf.target_is_win32 = true;
+            conf.target_is_linux = false;
+            conf.target_is_mingw = true;
+            conf.prefix = "x86_64-w64-mingw32-";
+            break;
+        default:
+            conf.target_is_win32 = false;
+            conf.target_is_linux = true;
+            break;
+    }
+
+    print_config(&conf);
+    if (!write_config(&conf, *force)) return 1;
+    return 0;
+}
