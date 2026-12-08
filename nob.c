@@ -39,6 +39,9 @@ bool do_link(char *cc, char *outfile) {
     Cmd cmd = {0};
     cmd_append(&cmd, cc);
     cmd_append(&cmd, BUILDDIR"main.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o");
+    #if TARGET == T_MINGW || TARGET == T_WIN32
+        cmd_append(&cmd, BUILDDIR"win32.o");
+    #endif
     #if defined(BUILD_NOGUI) && TARGET != T_WIN32
         cmd_append(&cmd, BUILDDIR"nogui.o");
     #else
@@ -120,6 +123,8 @@ int main(int argc, char **argv) {
         delete_file(BUILDDIR"nogui.o");
         delete_file(BUILDDIR"play.o");
         delete_file(BUILDDIR"tinyfiledialogs.o");
+        delete_file(BUILDDIR"win32.o");
+        delete_file(BUILDDIR);
         delete_file("dplay");
         delete_file("dplay.exe");
         return 0;
@@ -135,6 +140,9 @@ int main(int argc, char **argv) {
     if (!build_file(SRCDIR"misc.c", BUILDDIR"misc.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"play.c", BUILDDIR"play.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"main.c", BUILDDIR"main.o", *cc_command, &cflags)) return 1;
+    #if TARGET == T_MINGW || TARGET == T_WIN32
+        if (!build_file(SRCDIR"win32.c", BUILDDIR"win32.o", *cc_command, &cflags)) return 1;
+    #endif
     Flag_List tmp_cflags = cflags;
     flag_list_append(const char *, &tmp_cflags, "-x");
     flag_list_append(const char *, &tmp_cflags, "c");

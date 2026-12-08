@@ -28,11 +28,6 @@ int main(int argc, char **argv) {
         }
     }
 
-    if (!path_set && nogui) {
-        usage(argv);
-        exit(1);
-    }
-
     if (!nogui) {
         #ifdef BUILD_GUI
             return main_gui(music_folder);
@@ -42,7 +37,16 @@ int main(int argc, char **argv) {
         #endif
     } else {
         #ifdef BUILD_NOGUI
-            if (music_folder == NULL) return 1;
+            while (music_folder == NULL) {
+                char *ipath = readline("Enter the path to your playlist folder > ");
+                struct stat st;
+                stat(ipath, &st);
+                if (S_ISDIR(st.st_mode)) {
+                    music_folder = ipath;
+                    break;
+                }
+                free(ipath);
+            }            
             FilePathList fp =  LoadDirectoryFiles(music_folder);
             srand(time(NULL));
             shuffle(fp.paths, fp.count);
