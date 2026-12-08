@@ -42,28 +42,58 @@ int main_gui(char *music_folder) {
         srand(time(NULL));
         shuffle(fp.paths, fp.count);
 
-        int song_index = 0;
+        unsigned int song_index = 0;
         //bool current_song_running = false;
         struct spawned_thread *t = spawn_thread(fp, song_index);
         struct song_data *sd = t->sd;
+        while (true) {
+            pthread_mutex_lock(&sd->lock);
+                bool ready = sd->ready;
+            pthread_mutex_unlock(&sd->lock);
+            if (ready) break;
+            sleep_ms(1);
+        }
         
         SetTargetFPS(60);
         while (!WindowShouldClose()) {
+            pthread_mutex_lock(&sd->lock);
+                bool finished = !sd->shoud_play;
+            pthread_mutex_unlock(&sd->lock);
+
+            if (finished) {
+                pthread_join(t->thread, NULL);
+                song_index++;
+                if (song_index > fp.count) {
+                    break;
+                } else {
+                    t = spawn_thread(fp, song_index);
+                    sd = t->sd;
+                    while (true) {
+                        pthread_mutex_lock(&sd->lock);
+                            bool ready = sd->ready;
+                        pthread_mutex_unlock(&sd->lock);
+                        if (ready) break;
+                        sleep_ms(1);
+                    }
+                }
+            }
+
             BeginDrawing();
-                ClearBackground(RED);
+                ClearBackground(BLACK);
                 char textbuf[TEXT_MAXLEN] = {0};
                 snprintf(textbuf, TEXT_MAXLEN -1, "Playing songs from '%s'", music_folder);
-                DrawTextEx(f, textbuf, (Vector2) { 10, 0 }, 35, 0 , BLACK);
+                DrawTextEx(f, textbuf, (Vector2) { 10, 0 }, 35, 0 , WHITE);
                 snprintf(textbuf, TEXT_MAXLEN -1, "Current song: '%s'  (Song %d/%d)", basename(fp.paths[song_index]), song_index+1, fp.count);
-                DrawTextEx(f, textbuf, (Vector2) { 10, 35 }, 35, 0 , BLACK);
+                DrawTextEx(f, textbuf, (Vector2) { 10, 35 }, 35, 0 , WHITE);
                 pthread_mutex_lock(&sd->lock);
                     snprintf(textbuf, TEXT_MAXLEN -1, "Duration (%s/%s)", sectomin(sd->played), sectomin(sd->duration));
                 pthread_mutex_unlock(&sd->lock);
-                DrawTextEx(f, textbuf, (Vector2) { 10, 70 }, 35, 0 , BLACK);
+                DrawTextEx(f, textbuf, (Vector2) { 10, 70 }, 35, 0 , WHITE);
             EndDrawing();
         }
         UnloadFont(f);
         CloseWindow();
+        pthread_join(t->thread, NULL);
         return 0;
     #else
         return 2;
