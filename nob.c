@@ -1,3 +1,5 @@
+#include <assert.h>
+#include <stdlib.h>
 #define FLAG_IMPLEMENTATION
 #include "thirdparty/flag.h"
 #define NOB_IMPLEMENTATION
@@ -89,12 +91,14 @@ int main(int argc, char **argv) {
     bool *help = flag_bool("-help", false, "Print this message and exit.");
     bool *clean = flag_bool("-clean", false, "Clean the source tree.");
     bool *install = flag_bool("-install", false, "Install the program.");
-    bool *run = flag_bool("r", false, "Run the built program.");
+    bool *run = flag_bool("-run", false, "Build & run the program.");
+    bool *install_sys = flag_bool("-install-system", false, "Install the program globally (eg. /usr/bin on linux).");
 
     char **cc_command = flag_str("-cc", CC, "What C Compiler to use.");
-    char **destdir = flag_str("-destdir", "/", "Where to install the library.");
-    char **prefix = flag_str("-prefix", "usr/", "Prefix for the system library directory.");
-    char **bindir = flag_str("-bindir", "bin/", "System library directory.");
+
+    char **destdir = flag_str("-destdir", "/", "Where to install the program.");
+    char **prefix = flag_str("-prefix", "usr/", "Prefix for the system program directory.");
+    char **bindir = flag_str("-bindir", "bin/", "System program directory.");
     Flag_List cflags = {0};
     flag_list_append(const char *, &cflags, "-Wall");
     flag_list_append(const char *, &cflags, "-Werror");
@@ -132,7 +136,45 @@ int main(int argc, char **argv) {
     }
 
     if (*install) {
-        NOB_TODO("Implement install");
+        #if TARGET == T_MINGW || TARGET == T_WIN32
+            char *exename = "dplay.exe";
+        #else
+            char *exename = "dplay";
+        #endif
+        #if TARGET == T_WIN32
+            NOB_TODO("Install not yet supported for msvc");
+        #endif
+        #if TARGET == T_MINGW
+            NOB_TODO("Install not yet supported for mingw");
+        #endif
+        if (file_exists(exename) != 1) {
+            nob_log(NOB_ERROR, "Error: Binary %s doesnt exist!", exename);
+            return 1;
+        }
+        if (!*install_sys) {
+            #if TARGET == T_LINUX
+                char *home = getenv("HOME");
+                assert(home != NULL);
+                if (file_exists(temp_sprintf("%s/.local/bin", home))) {
+                    Cmd cmd = {0};
+                    cmd_append(&cmd, "install", "-Dm", "644", "example/dplay.conf", temp_sprintf("%s/.config/dplay/dplay.conf", home));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd, "mkdir", "-p", temp_sprintf("%s/.local/share/dplay", home));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd, "install", "-Dm","755",exename, temp_sprintf("%s/.local/bin/dplay", home));
+                    if (!cmd_run(&cmd)) return 1;
+                } else {
+                    nob_log(NOB_WARNING, "%s/.local/bin doesnt exist! Assuming %s/.config and %s/.local/share wont exist either! Installing %s globally...", home, home, home, exename);
+                    Cmd cmd = {0};
+                    cmd_append(&cmd, "install", "-Dm", "644", "example/dplay.conf", temp_sprintf("%s/.dplay/conf/dplay.conf", home));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd, "install", "-D", temp_sprintf("%s/.dplay/data", home));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd,"sudo", "install", "-Dm","755",exename, temp_sprintf("%s%s%s%s", *destdir, *prefix, *bindir, exename));
+                    if (!cmd_run(&cmd)) return 1;
+                }
+            #endif
+        }
         return 0;
     }
 
