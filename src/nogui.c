@@ -50,7 +50,7 @@ int main_nogui(FilePathList fp, char *music_folder) {
                 printf("Now playing: %s, Duration (%s), Song %d/%d\n", songnname, sectomin(sd.duration), i + 1, fp.count);
 
                 while (true) {
-                    char prompt[TEXT_MAXLEN] = "> ";
+                    char prompt[TEXT_MAXLEN] = "dplay> ";
                     rl_event_hook = hook;
                     char *input = readline(prompt);
                     if (play_next) break;

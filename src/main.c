@@ -38,7 +38,7 @@ int main(int argc, char **argv) {
     } else {
         #ifdef BUILD_NOGUI
             while (music_folder == NULL) {
-                char *ipath = readline("Enter the path to your playlist folder > ");
+                char *ipath = readline("Path to your playlist folder> ");
                 struct stat st;
                 stat(ipath, &st);
                 if (S_ISDIR(st.st_mode)) {
