@@ -1,4 +1,5 @@
 #include "dplay.h"
+#include <stdbool.h>
 
 int main(int argc, char **argv) {
     bool path_set = false;
@@ -48,8 +49,7 @@ int main(int argc, char **argv) {
         #endif
     }
 
-    printf("conf_dir = %s\n", conf_dir);
-    printf("data_dir = %s\n", data_dir);
+    char *conf_file_path = NULL;
     
     for (int i = 1; i < argc; i++) {
         if (strcmp("-h", argv[i]) == 0 || strcmp("--help", argv[i]) == 0) {
@@ -61,12 +61,41 @@ int main(int argc, char **argv) {
                 nogui = true;
             }
         #endif
-        else {
+        else if (strcmp("-c", argv[i]) == 0 || strcmp("--config", argv[i]) == 0) {
+            if (argc < i + 1) {
+                printf("Error, missing argument for config file.");
+                exit(1);
+            }
+            conf_file_path = strdup(argv[i+1]);
+            i++;
+        } else {
             if (path_set) break;
             music_folder = strdup(argv[i]);
             path_set = true;
         }
     }
+
+    if (conf_file_path == NULL) {
+        conf_file_path = calloc(1024, sizeof(char));
+        sprintf(conf_file_path, "%s/dplay.conf", conf_dir);   
+    }
+
+    struct dplay_conf *conf = parse_conf(conf_file_path);
+    struct playlist_conf *playlist = NULL;
+    if (conf == NULL) {
+        printf("Error, failed to parse conf file '%s'!\n", conf_file_path);
+        exit(4);
+    }
+
+    if (conf->enable_default_playlist) {
+        playlist = parse_playlist(conf->default_playlist, conf);
+    }
+
+    #ifdef BUILD_NOGUI
+        if (nogui == false && conf->prefer_nogui) {
+            nogui = true;
+        }
+    #endif
 
     if (!nogui) {
         #ifdef BUILD_GUI
@@ -77,6 +106,10 @@ int main(int argc, char **argv) {
         #endif
     } else {
         #ifdef BUILD_NOGUI
+            printf("Using config file: %s\n", conf_file_path);
+            if (playlist != NULL) {
+                music_folder = playlist->audio_dir;
+            }
             while (music_folder == NULL) {
                 char *ipath = readline("Path to your playlist folder> ");
                 struct stat st;
@@ -87,11 +120,16 @@ int main(int argc, char **argv) {
                 }
                 free(ipath);
             }            
+            if (conf->enable_default_playlist) {
+                printf("Playing songs default playlist \"%s\"\n", playlist->name);
+            } else {
+                printf("Playing songs from %s\n", music_folder);
+            }
             FilePathList fp =  LoadDirectoryFiles(music_folder);
             srand(time(NULL));
             shuffle(fp.paths, fp.count);
             while (true) {
-                int rc = main_nogui(fp, music_folder);
+                int rc = main_nogui(fp);
                 if (rc != -1) {
                     return rc;
                 } else {

@@ -14,7 +14,7 @@ static int hook(void) {
     return 0;
 }
 
-int main_nogui(FilePathList fp, char *music_folder) {
+int main_nogui(FilePathList fp) {
     #ifdef BUILD_NOGUI
         bool loop = true;
         if (fp.count <= 0) {
@@ -22,7 +22,6 @@ int main_nogui(FilePathList fp, char *music_folder) {
             return 1;
         }
 
-        printf("Playing songs from %s\n", music_folder);
         do {
             for (unsigned int i = 0; i < fp.count; i++) {
                 play_next = false;
@@ -68,6 +67,7 @@ int main_nogui(FilePathList fp, char *music_folder) {
                         printf("s/set <name>:       set the current song by the song name\n");
                         printf("i/info:             print song info\n");
                         printf("p/pause:            pause/unpause current song\n");
+                        printf("rr/rewind:          restart the current song\n");
                         printf("n/next:             skip current song\n");
                         printf("pr/previous:        play previous song\n");
                         printf("l/loop:             loop current song (default false)\n");
@@ -94,6 +94,13 @@ int main_nogui(FilePathList fp, char *music_folder) {
                             sd.stop = true;
                         pthread_mutex_unlock(&sd.lock);
                         i -= 2;
+                        break;
+                    } else if (strcmp("rr", input) == 0 || strcmp("rewind", input) == 0) {
+                        free(input);
+                        pthread_mutex_lock(&sd.lock);
+                            sd.stop = true;
+                        pthread_mutex_unlock(&sd.lock);
+                        i--;
                         break;
                     } else if (strcmp("l", input) == 0 || strcmp("loop", input) == 0) {
                         pthread_mutex_lock(&sd.lock);

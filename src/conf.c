@@ -1,4 +1,6 @@
 #include "dplay.h"
+#include <stdio.h>
+#include <string.h>
 
 char *get_sys_conf_dir(void) {
     #ifdef DISABLE_SYS_CONF_DIR
@@ -93,6 +95,110 @@ char *get_user_data_dir(void) {
 }
 
 struct dplay_conf *parse_conf(const char *conf_path) {
+    FILE *f = fopen(conf_path, "r");
+    if (f == NULL) {
+        printf("Failed to open file %s: %s\n", conf_path, strerror(errno));
+        exit(1);
+    }
+    struct dplay_conf *conf = malloc(sizeof(struct dplay_conf));
+    assert(conf != NULL);
+    char line[2048];
+    while (fgets(line, sizeof(line), f) != NULL) {
+        if (line[strlen(line)- 1] == '\n') line[strlen(line)- 1] = '\0';
+        if (strncmp("playlist_search_dir=", line, 20) == 0) {
+            char *content = strstr(line, "=") + 1;
+            if (strncmp("DEFAULT", content, 7) == 0) {
+                char *data_dir = get_user_data_dir();
+                if (data_dir == NULL) data_dir = get_sys_data_dir();
+                if (data_dir == NULL) {
+                    printf("Error: no default data directory available\n");
+                    exit(5);
+                }
+                conf->playlist_search_dir = data_dir;
+            } else if (content[0] != '/') {
+                char buf[512] = {0};
+                if (strcmp(".", content) == 0) {
+                    snprintf(buf, 512, "%s", dirname(strdup(conf_path)));
+                } else {
+                    snprintf(buf, 512, "%s/%s", dirname(strdup(conf_path)), strdup(content + 1));
+                }
+                conf->playlist_search_dir = strdup(buf);
+            } else {
+                conf->playlist_search_dir = strdup(content);
+            }
+        }
+        if (strncmp("default_playlist=", line, 17) == 0) {
+            char *content = strstr(line, "=") + 1;
+            conf->default_playlist = strdup(content);
+        }
+        if (strncmp("enable_default_playlist=", line, 24) == 0) {
+            char *content = strstr(line, "=") + 1;
+            conf->enable_default_playlist = strncmp("true", content, 4) == 0 ? true : false;
+        }
+        if (strncmp("prefer_nogui=", line, 13) == 0) {
+            char *content = strstr(line, "=") + 1;
+            conf->prefer_nogui = strncmp("true", content, 4) == 0 ? true : false;
+        }
+    }
+    fclose(f);
+    return conf;
+}
 
-    return NULL;
+struct playlist_conf *parse_playlist(const char *playlist_name, struct dplay_conf *conf) {
+    char buf[512] = {0};
+    snprintf(buf, 512,"%s/%s.conf", conf->playlist_search_dir, playlist_name);
+    FILE *f = fopen(buf, "r");
+    if (f == NULL) {
+        printf("Failed to open file %s: %s\n", buf, strerror(errno));
+        exit(1);
+    }
+    struct playlist_conf *playlist = malloc(sizeof(struct playlist_conf));
+    assert(playlist != NULL);
+    char line[2048];
+    while (fgets(line, sizeof(line), f) != NULL) {
+        if (line[strlen(line)- 1] == '\n') line[strlen(line)- 1] = '\0';
+        if (strncmp("audio_dir=", line, 10) == 0) {
+            char *content = strstr(line, "=") + 1;
+            if (content[0] != '/') {
+                char buf[512] = {0};
+                if (content[0] == '.') {
+                    snprintf(buf, 512, "%s%s", conf->playlist_search_dir, strdup(content + 1));
+                } else {
+                    snprintf(buf, 512, "%s/%s", conf->playlist_search_dir, strdup(content));
+                }
+                playlist->audio_dir = strdup(buf);
+            } else {
+                playlist->audio_dir = strdup(content);
+            }
+        }
+        if (strncmp("meta_dir=", line, 9) == 0) {
+            char *content = strstr(line, "=") + 1;
+            if (content[0] != '/') {
+                char buf[512] = {0};
+                if (content[0] == '.') {
+                    snprintf(buf, 512, "%s%s", conf->playlist_search_dir, strdup(content + 1));
+                } else {
+                    snprintf(buf, 512, "%s/%s", conf->playlist_search_dir, strdup(content));
+                }
+                playlist->meta_dir = strdup(buf);
+            } else {
+                playlist->meta_dir = strdup(content);
+            }
+
+        }
+        if (strncmp("name=", line, 5) == 0) {
+            char *content = strstr(line, "=") + 1;
+            playlist->name = strdup(content);
+        }
+        if (strncmp("song_count=", line, 11) == 0) {
+            char *content = strstr(line, "=") + 1;
+            playlist->song_count = strtoul(content, NULL, 10);
+        }
+        if (strncmp("author=", line, 8) == 0) {
+            char *content = strstr(line, "=") + 1;
+            playlist->author = strdup(content);
+        }
+    }
+    fclose(f);
+    return playlist;
 }

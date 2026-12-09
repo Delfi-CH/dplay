@@ -89,6 +89,7 @@ int main(int argc, char **argv) {
     bool *help = flag_bool("-help", false, "Print this message and exit.");
     bool *clean = flag_bool("-clean", false, "Clean the source tree.");
     bool *install = flag_bool("-install", false, "Install the program.");
+    bool *run = flag_bool("r", false, "Run the built program.");
 
     char **cc_command = flag_str("-cc", CC, "What C Compiler to use.");
     char **destdir = flag_str("-destdir", "/", "Where to install the library.");
@@ -144,22 +145,34 @@ int main(int argc, char **argv) {
     #if TARGET == T_MINGW || TARGET == T_WIN32
         if (!build_file(SRCDIR"win32.c", BUILDDIR"win32.o", *cc_command, &cflags)) return 1;
     #endif
-    Flag_List tmp_cflags = cflags;
+    Flag_List tmp_cflags = {0};
+
+    for (int i = 0; i < cflags.count; ++i) {
+        flag_list_append(const char*, &tmp_cflags, cflags.items[i]);
+    }
     flag_list_append(const char *, &tmp_cflags, "-x");
     flag_list_append(const char *, &tmp_cflags, "c");
     flag_list_append(const char *, &tmp_cflags, "-DMINIAUDIO_IMPLEMENTATION");
     if (!build_file(THIRDPARTYDIR"miniaudio.h", BUILDDIR"miniaudio.o", *cc_command, &tmp_cflags)) return 1;
 
-    Flag_List tmp_cflags3 = cflags;
+    Flag_List tmp_cflags3 = {0};
+
+    for (int i = 0; i < cflags.count; ++i) {
+        flag_list_append(const char*, &tmp_cflags3, cflags.items[i]);
+    }
     flag_list_append(const char *, &tmp_cflags3, "-x");
     flag_list_append(const char *, &tmp_cflags3, "c");
     flag_list_append(const char *, &tmp_cflags3, "-DDATE_IMPLEMENTATION");
-    if (!build_file(THIRDPARTYDIR"date.h", BUILDDIR"date.o", *cc_command, &tmp_cflags)) return 1;
+    if (!build_file(THIRDPARTYDIR"date.h", BUILDDIR"date.o", *cc_command, &tmp_cflags3)) return 1;
 
     #ifdef BUILD_GUI
         if (!build_file(SRCDIR"gui.c", BUILDDIR"gui.o", *cc_command, &cflags)) return 1;
         #if TARGET == T_MINGW || TARGET == T_WIN32
-            Flag_List tmp_cflags2 = cflags;
+            Flag_List tmp_cflags2 = {0};
+
+            for (int i = 0; i < cflags.count; ++i) {
+                flag_list_append(const char*, &tmp_cflags2, cflags.items[i]);
+            }
             flag_list_append(const char *, &tmp_cflags2, "-Wno-cast-function-type");
             if (!build_file(THIRDPARTYDIR"tinyfiledialogs/tinyfiledialogs.c", BUILDDIR"tinyfiledialogs.o", *cc_command, &tmp_cflags2)) return 1;
         #else 
@@ -178,5 +191,16 @@ int main(int argc, char **argv) {
     #else
         if (!do_link(*cc_command, "dplay")) return 1;
     #endif
+    if (*run) {
+        Cmd cmd = {0};
+        #if !defined _WIN32 && TARGET == T_MINGW
+            cmd_append(&cmd, "wine", "dplay.exe", "-n", "-c", "./example/dplay.conf");
+        #elif defined _WIN32
+            cmd_append(&cmd, "./dplay.exe", "-n", "-c", ".\\example\\dplay.conf");
+        #else
+            cmd_append(&cmd, "./dplay", "-c", "./example/dplay.conf");
+        #endif
+        if (!cmd_run(&cmd)) return 1;
+    }
     return 0;
 }

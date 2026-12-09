@@ -1,5 +1,6 @@
 // libc
 #include "dplay.h"
+#include <stdbool.h>
 
 void sleep_ms(long ms) {
     struct timespec t = {0};
@@ -29,9 +30,9 @@ void shuffle(char **array, size_t n)
 
 void usage(char **argv) {
     #if defined(BUILD_GUI) && defined(BUILD_NOGUI)
-        printf("Usage: %s <music dirctory> [-n,--nogui] [-h,--help]\n", argv[0]);
+        printf("Usage: %s <music dirctory> [-n,--nogui] [-h,--help] [-c,--config <config file>]\n", argv[0]);
     #else
-        printf("Usage: %s <music dirctory> [-h,--help]\n", argv[0]);
+        printf("Usage: %s <music dirctory> [-h,--help] [-c,--config <config file>]\n", argv[0]);
     #endif
 }
 
@@ -40,6 +41,15 @@ char *sectomin(double seconds) {
     int min = (int) (seconds / 60);
     snprintf(buf, 511, "%dmin, %ds", min, (int) (seconds - min * 60));
     return strdup(buf);
+}
+
+bool file_exists(const char *file) {
+    struct stat st;
+    if (stat(file, &st) == 0) {
+        return true;
+    } else {
+        return false;
+    }
 }
 
 bool dir_exists(const char *dir) {
