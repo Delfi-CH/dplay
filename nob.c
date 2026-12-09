@@ -38,7 +38,7 @@ bool build_file(char *infile, char *outfile, char *cc, Flag_List *cflags) {
 bool do_link(char *cc, char *outfile) {
     Cmd cmd = {0};
     cmd_append(&cmd, cc);
-    cmd_append(&cmd, BUILDDIR"main.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o");
+    cmd_append(&cmd, BUILDDIR"main.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o");
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
     #endif
@@ -140,6 +140,7 @@ int main(int argc, char **argv) {
     if (!build_file(SRCDIR"misc.c", BUILDDIR"misc.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"play.c", BUILDDIR"play.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"main.c", BUILDDIR"main.o", *cc_command, &cflags)) return 1;
+    if (!build_file(SRCDIR"conf.c", BUILDDIR"conf.o", *cc_command, &cflags)) return 1;
     #if TARGET == T_MINGW || TARGET == T_WIN32
         if (!build_file(SRCDIR"win32.c", BUILDDIR"win32.o", *cc_command, &cflags)) return 1;
     #endif
@@ -148,6 +149,12 @@ int main(int argc, char **argv) {
     flag_list_append(const char *, &tmp_cflags, "c");
     flag_list_append(const char *, &tmp_cflags, "-DMINIAUDIO_IMPLEMENTATION");
     if (!build_file(THIRDPARTYDIR"miniaudio.h", BUILDDIR"miniaudio.o", *cc_command, &tmp_cflags)) return 1;
+
+    Flag_List tmp_cflags3 = cflags;
+    flag_list_append(const char *, &tmp_cflags3, "-x");
+    flag_list_append(const char *, &tmp_cflags3, "c");
+    flag_list_append(const char *, &tmp_cflags3, "-DDATE_IMPLEMENTATION");
+    if (!build_file(THIRDPARTYDIR"date.h", BUILDDIR"date.o", *cc_command, &tmp_cflags)) return 1;
 
     #ifdef BUILD_GUI
         if (!build_file(SRCDIR"gui.c", BUILDDIR"gui.o", *cc_command, &cflags)) return 1;

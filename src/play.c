@@ -17,7 +17,7 @@ void *playsong(void *args) {
         return NULL;
     }
 
-    result = ma_sound_init_from_file(&engine, sd->song_name, MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION, NULL, NULL, &sound);
+    result = ma_sound_init_from_file(&engine, sd->song_path, MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION, NULL, NULL, &sound);
     if (result != MA_SUCCESS) {
         ma_sound_uninit(&sound);
         ma_engine_uninit(&engine);

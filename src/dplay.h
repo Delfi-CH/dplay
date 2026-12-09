@@ -21,9 +21,13 @@
 #include <libgen.h>
 #include <limits.h>
 #include <sys/stat.h>
+#include <errno.h>
 
 // bs header to fix win32 namespace bs
 #include "win32.h"
+
+// date.h
+#include "../thirdparty/date.h"
 
 // Miniaudio
 #include "../thirdparty/miniaudio.h"
@@ -50,6 +54,7 @@
 #include <pthread.h>
 
 struct song_data {
+    char *song_path;
     char *song_name;
     double duration;
     double played;
@@ -61,6 +66,30 @@ struct song_data {
     pthread_mutex_t lock;
 };
 
+struct dplay_conf {
+    char *playlist_search_dir;
+    char *default_playlist_name;
+    struct playlist_conf *default_playlist;
+    bool enable_default_playlist;
+};
+
+struct playlist_conf {
+    char *audio_dir;
+    char *meta_dir;
+    char *name;
+    unsigned int song_count;
+    char *author;
+};
+
+struct song_conf {
+    char *path;
+    char *name;
+    char *author;
+    char *date_str;
+    DH_DATE date;
+    char *genre;
+};
+
 void sleep_ms(long ms);
 void shuffle(char **array, size_t n);
 void usage(char **argv);
@@ -68,5 +97,11 @@ char *sectomin(double seconds);
 void *playsong(void *args);
 int main_nogui(FilePathList fp, char *music_folder);
 int main_gui(char *music_folder);
+bool dir_exists(const char *dir);
+char *get_sys_conf_dir(void);
+char *get_user_conf_dir(void);
+char *get_sys_data_dir(void);
+char *get_user_data_dir(void);
+struct dplay_conf *parse_conf(const char *conf_path);
 
 #endif

@@ -7,7 +7,8 @@ struct spawned_thread {
 
 struct song_data *gensongdata(FilePathList fp, int i) {
     struct song_data *sd = calloc(1, sizeof(struct song_data));
-    sd->song_name = fp.paths[i];
+    sd->song_path = fp.paths[i];
+    sd->song_name = basename(fp.paths[i]);
     sd->duration = 0.0f;
     sd->played = 0.0f;
     sd->ready = false;

@@ -28,7 +28,8 @@ int main_nogui(FilePathList fp, char *music_folder) {
                 play_next = false;
                 char *songnname = basename(fp.paths[i]);
                 pthread_t thread;
-                sd.song_name = fp.paths[i];
+                sd.song_path = fp.paths[i];
+                sd.song_name = basename(fp.paths[i]);
                 sd.duration = 0.0f;
                 sd.played = 0.0f;
                 sd.ready = false;
@@ -75,7 +76,7 @@ int main_nogui(FilePathList fp, char *music_folder) {
                         return 0;
                     } else if (strcmp("i", input) == 0 || strcmp("info", input) == 0) {
                         pthread_mutex_lock(&sd.lock);
-                            printf("Now playing: %s, Duration: (%s/%s), looping: %s, Path: '%s'\n", songnname, sectomin(sd.played), sectomin(sd.duration), sd.loop ? "yes": "no" ,sd.song_name);
+                            printf("Now playing: %s, Duration: (%s/%s), looping: %s, Path: '%s'\n", songnname, sectomin(sd.played), sectomin(sd.duration), sd.loop ? "yes": "no" ,sd.song_path);
                         pthread_mutex_unlock(&sd.lock);
                     } else if (strcmp("p", input) == 0 || strcmp("pause", input) == 0) {
                         pthread_mutex_lock(&sd.lock);

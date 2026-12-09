@@ -10,6 +10,46 @@ int main(int argc, char **argv) {
 #else
     bool nogui = false;
 #endif
+
+    char *conf_dir = get_user_conf_dir();
+    if (conf_dir == NULL) {
+        conf_dir = get_sys_conf_dir();
+        if (conf_dir == NULL) {
+            printf("Error: could not determine configuration directory!\n");
+            exit(3);
+        }
+    }
+    if (!dir_exists(conf_dir)) {
+        #ifdef _WIN32
+            mkdir(conf_dir);
+        #else
+            if(mkdir(conf_dir, 0755) != 0) {
+                printf("Could not create directory %s!: %s\n", conf_dir, strerror(errno));
+                exit(3);
+            };
+        #endif
+    }
+    char *data_dir = get_user_data_dir();
+    if (data_dir == NULL) {
+        data_dir = get_sys_data_dir();
+        if (data_dir == NULL) {
+            printf("Error: could not determine data directory!\n");
+            exit(3);
+        }
+    }
+    if (!dir_exists(data_dir)) {
+        #ifdef _WIN32
+            mkdir(data_dir);
+        #else
+            if(mkdir(data_dir, 0755) != 0) {
+                printf("Could not create directory %s!: %s\n", data_dir, strerror(errno));
+                exit(3);
+            };
+        #endif
+    }
+
+    printf("conf_dir = %s\n", conf_dir);
+    printf("data_dir = %s\n", data_dir);
     
     for (int i = 1; i < argc; i++) {
         if (strcmp("-h", argv[i]) == 0 || strcmp("--help", argv[i]) == 0) {

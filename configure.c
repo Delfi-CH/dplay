@@ -143,7 +143,12 @@ bool write_config(struct build_config *conf, bool force) {
     if (conf->bundle) {
         sb_append_cstr(&sb, "#define BUILD_BUNLDE\n");
     }
-sb_append_cstr(&sb, "#define PREFIX ");
+
+    if (conf->target_is_mingw || conf->target_is_win32) {
+        sb_append_cstr(&sb, "#define DISABLE_SYS_CONF_DIR\n");
+    }
+
+    sb_append_cstr(&sb, "#define PREFIX ");
     sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->prefix));
     sb_append_cstr(&sb, "\n");
 

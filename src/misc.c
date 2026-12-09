@@ -1,9 +1,5 @@
 // libc
-#include <stdlib.h>
-#include <string.h>
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
+#include "dplay.h"
 
 void sleep_ms(long ms) {
     struct timespec t = {0};
@@ -44,4 +40,14 @@ char *sectomin(double seconds) {
     int min = (int) (seconds / 60);
     snprintf(buf, 511, "%dmin, %ds", min, (int) (seconds - min * 60));
     return strdup(buf);
+}
+
+bool dir_exists(const char *dir) {
+    struct stat st;
+    if (stat(dir, &st) == 0) {
+        if (S_ISDIR(st.st_mode)) return true;
+        return false;
+    } else {
+        return false;
+    }
 }
