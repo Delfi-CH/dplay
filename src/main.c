@@ -124,15 +124,15 @@ int main(int argc, char **argv) {
             } else {
                 printf("Playing songs from %s\n", music_folder);
             }
-            FilePathList fp = LoadDirectoryFiles(music_folder);
+            struct filellist *fp = get_directory_list(music_folder);
             srand(time(NULL));
-            shuffle(fp.paths, fp.count);
+            shuffle(fp->paths, fp->count);
             while (true) {
                 int rc = main_nogui(fp);
                 if (rc != -1) {
                     return rc;
                 } else {
-                    shuffle(fp.paths, fp.count);
+                    shuffle(fp->paths, fp->count);
                     continue;
                 }
             }

@@ -15,25 +15,25 @@ static int hook(void) {
     return 0;
 }
 
-int main_nogui(FilePathList fp) {
+int main_nogui(struct filellist *fp) {
     #ifdef BUILD_NOGUI
         bool loop = true;
-        if (fp.count <= 0) {
+        if (fp->count <= 0) {
             printf("Error: Directory empty!\n");
             return 1;
         }
 
         do {
-            for (unsigned int i = 0; i < fp.count; i++) {
-                if(!file_is_audio_file(fp.paths[i])) {
-                    printf("Error: %s is not an audio file! Skipping...\n", fp.paths[i]);
+            for (unsigned int i = 0; i < fp->count; i++) {
+                if(!file_is_audio_file(fp->paths[i])) {
+                    printf("Error: %s is not an audio file! Skipping...\n", fp->paths[i]);
                     break;
                 }
                 play_next = false;
-                char *songnname = basename(fp.paths[i]);
+                char *songnname = basename(fp->paths[i]);
                 pthread_t thread;
-                sd.song_path = fp.paths[i];
-                sd.song_name = basename(fp.paths[i]);
+                sd.song_path = fp->paths[i];
+                sd.song_name = basename(fp->paths[i]);
                 sd.duration = 0.0f;
                 sd.played = 0.0f;
                 sd.ready = false;
@@ -52,7 +52,7 @@ int main_nogui(FilePathList fp) {
                     if (ready) break;
                     sleep_ms(5);
                 }
-                printf("Now playing: %s, Duration (%s), Song %d/%d\n", songnname, sectomin(sd.duration), i + 1, fp.count);
+                printf("Now playing: %s, Duration (%s), Song %d/%d\n", songnname, sectomin(sd.duration), i + 1, fp->count);
 
                 while (true) {
                     char prompt[TEXT_MAXLEN] = "dplay> ";
@@ -133,13 +133,13 @@ int main_nogui(FilePathList fp) {
                         }
                         printf("Searching for %s...\n", arg);
                         int found = 0;
-                        for (unsigned int j = 0; j < fp.count; j++) {
+                        for (unsigned int j = 0; j < fp->count; j++) {
                             char *res = NULL;
                             
                             
-                            res = strcasestr(basename(fp.paths[j]), arg);
+                            res = strcasestr(basename(fp->paths[j]), arg);
                             if (res != NULL) {
-                                printf("found %s\n", basename(fp.paths[j]));
+                                printf("found %s\n", basename(fp->paths[j]));
                                 found++;
                             }
                         }
@@ -159,9 +159,9 @@ int main_nogui(FilePathList fp) {
                         }
                         printf("Searching for %s...\n", arg);
                         unsigned int pos = UINT_MAX;
-                        for (unsigned int j = 0; j < fp.count; j++) {
-                            if (strcasecmp(basename(fp.paths[j]), arg) == 0) {
-                                printf("found %s\n", basename(fp.paths[j]));
+                        for (unsigned int j = 0; j < fp->count; j++) {
+                            if (strcasecmp(basename(fp->paths[j]), arg) == 0) {
+                                printf("found %s\n", basename(fp->paths[j]));
                                 pos = j;
                                 break;
                             }

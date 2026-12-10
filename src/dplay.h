@@ -22,6 +22,7 @@
 #include <limits.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <dirent.h>
 
 // bs header to fix win32 namespace bs
 #include "win32.h"
@@ -97,12 +98,17 @@ struct song_conf {
     char *genre;
 };
 
+struct filellist {
+    char **paths;
+    unsigned int count;  
+};
+
 void sleep_ms(long ms);
 void shuffle(char **array, size_t n);
 void usage(char **argv);
 char *sectomin(double seconds);
 void *playsong(void *args);
-int main_nogui(FilePathList fp);
+int main_nogui(struct filellist *fp);
 int main_gui(char *music_folder);
 bool file_exists(const char *file);
 bool dir_exists(const char *dir);
@@ -113,5 +119,7 @@ char *get_user_data_dir(void);
 struct dplay_conf *parse_conf(const char *conf_path);
 struct playlist_conf *parse_playlist(const char *playlist_name, struct dplay_conf *conf);
 bool file_is_audio_file(const char *filename);
+struct filellist *get_directory_list(const char *directory);
+void free_directory_list(struct filellist *list);
 
 #endif

@@ -40,7 +40,7 @@ bool build_file(char *infile, char *outfile, char *cc, Flag_List *cflags) {
 bool do_link(char *cc, char *outfile) {
     Cmd cmd = {0};
     cmd_append(&cmd, cc);
-    cmd_append(&cmd, BUILDDIR"main.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o");
+    cmd_append(&cmd, BUILDDIR"main.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o");
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
     #endif
@@ -136,6 +136,9 @@ int main(int argc, char **argv) {
         delete_file(BUILDDIR"play.o");
         delete_file(BUILDDIR"tinyfiledialogs.o");
         delete_file(BUILDDIR"win32.o");
+        delete_file(BUILDDIR"date.o");
+        delete_file(BUILDDIR"conf.o");
+        delete_file(BUILDDIR"dirtraverse.o");
         delete_file(BUILDDIR);
         delete_file("dplay");
         delete_file("dplay.exe");
@@ -193,6 +196,7 @@ int main(int argc, char **argv) {
     if (!build_file(SRCDIR"play.c", BUILDDIR"play.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"main.c", BUILDDIR"main.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"conf.c", BUILDDIR"conf.o", *cc_command, &cflags)) return 1;
+    if (!build_file(SRCDIR"dirtraverse.c", BUILDDIR"dirtraverse.o", *cc_command, &cflags)) return 1;
     #if TARGET == T_MINGW || TARGET == T_WIN32
         if (!build_file(SRCDIR"win32.c", BUILDDIR"win32.o", *cc_command, &cflags)) return 1;
     #endif
