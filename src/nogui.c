@@ -1,4 +1,5 @@
 #include "dplay.h"
+#include <stdio.h>
 
 static struct song_data sd = {0};
 static bool play_next = false;
@@ -24,6 +25,10 @@ int main_nogui(FilePathList fp) {
 
         do {
             for (unsigned int i = 0; i < fp.count; i++) {
+                if(!file_is_audio_file(fp.paths[i])) {
+                    printf("Error: %s is not an audio file! Skipping...\n", fp.paths[i]);
+                    break;
+                }
                 play_next = false;
                 char *songnname = basename(fp.paths[i]);
                 pthread_t thread;

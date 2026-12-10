@@ -70,6 +70,10 @@ bool do_link(char *cc, char *outfile) {
         #ifdef BUILD_NOGUI
             cmd_append(&cmd, "-lreadline");
         #endif
+
+        #ifdef BUILD_MAGIC
+            cmd_append(&cmd, "-lmagic");
+        #endif  
     #elif TARGET == T_MINGW
         cmd_append(&cmd, "-lpthread", "-lwinmm");
         #ifdef BUILD_GUI
@@ -78,6 +82,9 @@ bool do_link(char *cc, char *outfile) {
         #ifdef BUILD_NOGUI
             cmd_append(&cmd, "-lreadline");
         #endif
+        #ifdef BUILD_MAGIC
+            cmd_append(&cmd, "-lmagic");
+        #endif  
     #elif TARGET == T_WIN32
         NOB_TODO("Implement msvc");
     #endif
@@ -157,8 +164,10 @@ int main(int argc, char **argv) {
                 assert(home != NULL);
                 if (file_exists(temp_sprintf("%s/.local/bin", home))) {
                     Cmd cmd = {0};
-                    cmd_append(&cmd, "install", "-Dm", "644", "example/dplay.conf", temp_sprintf("%s/.config/dplay/dplay.conf", home));
-                    if (!cmd_run(&cmd)) return 1;
+                    if (!file_exists(temp_sprintf("%s/.config/dplay/dplay.conf", home))) {
+                        cmd_append(&cmd, "install", "-Dm", "644", "example/dplay.conf", temp_sprintf("%s/.config/dplay/dplay.conf", home));
+                        if (!cmd_run(&cmd)) return 1;
+                    }
                     cmd_append(&cmd, "mkdir", "-p", temp_sprintf("%s/.local/share/dplay", home));
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd, "install", "-Dm","755",exename, temp_sprintf("%s/.local/bin/dplay", home));

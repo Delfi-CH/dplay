@@ -1,6 +1,4 @@
-// libc
 #include "dplay.h"
-#include <stdbool.h>
 
 void sleep_ms(long ms) {
     struct timespec t = {0};
@@ -60,4 +58,52 @@ bool dir_exists(const char *dir) {
     } else {
         return false;
     }
+}
+
+bool file_is_audio_file(const char *filename) {
+    #ifndef BUILD_MAGIC
+        char *s = strdup(filename);
+        free(s);
+        return true;
+    #else
+        magic_t cookie = magic_open(MAGIC_MIME);
+        if (cookie == NULL) {
+            printf("Failed to initialize magic");
+            return false;
+        }
+
+        if (magic_load(cookie, NULL) != 0) {
+            printf("Error: magic_load failed: %s\n", magic_error(cookie));
+            magic_close(cookie);
+            return false;
+        }
+        const char *type = magic_file(cookie, filename);
+        if (type == NULL) {
+            printf("Error: magic_file failed on %s: %s\n", filename, magic_error(cookie));
+            magic_close(cookie);
+            return false;
+        }
+        if (strncmp("audio/wav", type, 9) == 0) {
+            return true;
+        } else if (strncmp("audio/flac", type, 10) == 0) {
+            return true;
+        } else if (strncmp("audio/mpeg", type, 10) == 0) {
+            return true;
+        } else if (strncmp("audio/wave", type, 10) == 0) {
+            return true;
+        } else if (strncmp("audio/x-wav", type, 11) == 0) {
+            return true;
+        } else if (strncmp("audio/x-flac", type, 12) == 0) {
+            return true;
+        } else if (strncmp("audio/mp3", type, 9) == 0) {
+            return true;
+        } else if (strncmp("audio/x-mpeg", type, 12) == 0) {
+            return true;
+        } else if (strncmp("audio/mpeg3", type, 11) == 0) {
+            return true;
+        } else if (strncmp("audio/x-mp3", type, 11) == 0) {
+            return true;
+        }
+        return false;
+    #endif
 }

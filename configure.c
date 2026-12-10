@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #define FLAG_IMPLEMENTATION
 #include "thirdparty/flag.h"
 #define NOB_IMPLEMENTATION
@@ -61,6 +62,7 @@ struct build_config {
     bool enable_gui;
     bool enable_nogui;
     bool bundle;
+    bool enable_magic;
 
     char *cc_command;
     char *prefix;
@@ -111,6 +113,7 @@ void print_config(struct build_config *conf) {
     }
     print("Building gui: %s", conf->enable_gui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Building terminal interface: %s", conf->enable_nogui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Building with libmagic support: %s", conf->enable_magic ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Bundling app: %s", conf->bundle ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Source directory: %s", conf->source_dir);
     print("Build directory: %s", conf->build_dir);
@@ -146,6 +149,10 @@ bool write_config(struct build_config *conf, bool force) {
 
     if (conf->target_is_mingw || conf->target_is_win32) {
         sb_append_cstr(&sb, "#define DISABLE_SYS_CONF_DIR\n");
+    }
+
+    if (conf->enable_magic) {
+        sb_append_cstr(&sb, "#define BUILD_MAGIC\n");
     }
 
     sb_append_cstr(&sb, "#define PREFIX ");
@@ -202,6 +209,8 @@ int main(int argc, char **argv) {
     bool *disable_gui = flag_bool("-disable-gui", false, "Build without GUI support.");
     bool *enable_tty = flag_bool("-enable-tty", true, "Build with TTY support.");
     bool *disable_tty = flag_bool("-disable-tty", false, "Build without TTY support.");
+    bool *enable_magic = flag_bool("-enable-magic", true, "Build with libmagic support.");
+    bool *disable_magic = flag_bool("-disable-magic", false, "Build without libmagic support.");
     bool *enable_bundle = flag_bool("-enable-bundle", false, "Bundle the app.");
     bool *disable_bundle = flag_bool("-disable-bundle", false, "Dont bunlde the app.");
 
@@ -241,6 +250,11 @@ int main(int argc, char **argv) {
     } else if (*enable_bundle) {
         conf.bundle = true;
     }
+    if (*disable_magic) {
+        conf.enable_magic = false;
+    } else if (*enable_magic) {
+        conf.enable_magic = true;
+    }
 
     conf.compiler = strtocompiler(*compiler);
 
@@ -273,6 +287,10 @@ int main(int argc, char **argv) {
             conf.target_is_win32 = false;
             conf.target_is_linux = true;
             break;
+    }
+
+    if (conf.target_is_mingw) {
+        conf.enable_magic = false;
     }
 
     print_config(&conf);

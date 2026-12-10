@@ -1,5 +1,4 @@
 #include "dplay.h"
-#include <stdbool.h>
 
 int main(int argc, char **argv) {
     bool path_set = false;
@@ -125,7 +124,7 @@ int main(int argc, char **argv) {
             } else {
                 printf("Playing songs from %s\n", music_folder);
             }
-            FilePathList fp =  LoadDirectoryFiles(music_folder);
+            FilePathList fp = LoadDirectoryFiles(music_folder);
             srand(time(NULL));
             shuffle(fp.paths, fp.count);
             while (true) {

@@ -32,6 +32,13 @@
 // Miniaudio
 #include "../thirdparty/miniaudio.h"
 
+#ifdef BUILD_MAGIC
+
+// libmagic
+#include <magic.h>
+
+#endif
+
 #ifdef BUILD_GUI
 
 // Raylib
@@ -105,5 +112,6 @@ char *get_sys_data_dir(void);
 char *get_user_data_dir(void);
 struct dplay_conf *parse_conf(const char *conf_path);
 struct playlist_conf *parse_playlist(const char *playlist_name, struct dplay_conf *conf);
+bool file_is_audio_file(const char *filename);
 
 #endif
