@@ -14,33 +14,38 @@ static int hook(void) {
     return 0;
 }
 
-int main_nogui(struct filellist *audio_fp, struct filellist *meta_fp) {
+int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
     #ifdef BUILD_NOGUI
         bool loop = true;
-        bool has_meta = false;
-        if (meta_fp != NULL) {
-            has_meta = true;
+        bool has_playlist = false;
+        if (playlist != NULL) {
+            has_playlist = true;
         }
-        if (audio_fp->count <= 0) {
+        if (list->count <= 0) {
             printf("Error: Audio directory empty!\n");
-            return 1;
-        }
-        if (meta_fp->count <= 0 && has_meta) {
-            printf("Error: Metadata directory empty!\n");
             return 1;
         }
 
         do {
-            for (unsigned int i = 0; i < audio_fp->count; i++) {
-                if(!file_is_audio_file(audio_fp->paths[i])) {
-                    printf("Error: %s is not an audio file! Skipping...\n", audio_fp->paths[i]);
+            for (unsigned int i = 0; i < list->count; i++) {
+                bool curr_song_has_meta = false;
+                if (list->data[i]->exists) {
+                    curr_song_has_meta = true;
+                }
+                if(!file_is_audio_file(list->paths[i])) {
+                    printf("Error: %s is not an audio file! Skipping...\n", list->paths[i]);
                     break;
                 }
                 play_next = false;
-                char *songnname = basename(audio_fp->paths[i]);
+                char *songnname = NULL;
+                if (curr_song_has_meta) {
+                    songnname = list->data[i]->name;
+                } else {
+                    songnname = basename(list->paths[i]);
+                }
                 pthread_t thread;
-                sd.song_path = audio_fp->paths[i];
-                sd.song_name = basename(audio_fp->paths[i]);
+                sd.song_path = list->paths[i];
+                sd.song_name = songnname;
                 sd.duration = 0.0f;
                 sd.played = 0.0f;
                 sd.ready = false;
@@ -59,7 +64,14 @@ int main_nogui(struct filellist *audio_fp, struct filellist *meta_fp) {
                     if (ready) break;
                     sleep_ms(5);
                 }
-                printf("Now playing: %s, Duration (%s), Song %d/%d\n", songnname, sectomin(sd.duration), i + 1, audio_fp->count);
+
+                pthread_mutex_lock(&sd.lock);
+                    if (curr_song_has_meta) {
+                        printf("Now playing: %s by %s, Duration (%s), Genre: %s, Song %d/%d\n", songnname, list->data[i]->author, sectomin(sd.duration), list->data[i]->genre, i + 1, list->count);
+                    } else {
+                        printf("Now playing: %s, Duration (%s), Song %d/%d\n", songnname, sectomin(sd.duration), i + 1, list->count);
+                    }
+                pthread_mutex_unlock(&sd.lock);
 
                 while (true) {
                     char prompt[TEXT_MAXLEN] = "dplay> ";
@@ -87,8 +99,15 @@ int main_nogui(struct filellist *audio_fp, struct filellist *meta_fp) {
                     } else if (strcmp("e", input) == 0 || strcmp("exit", input) == 0) {
                         return 0;
                     } else if (strcmp("i", input) == 0 || strcmp("info", input) == 0) {
+                        if (has_playlist) {
+                            printf("Playlist %s: Song count: %d, Playlist author: %s, Audio directory: %s, Metadata directory: %s\n", playlist->name, playlist->song_count, playlist->author, playlist->audio_dir, playlist->meta_dir);
+                        }
                         pthread_mutex_lock(&sd.lock);
-                            printf("Now playing: %s, Duration: (%s/%s), looping: %s, Path: '%s'\n", songnname, sectomin(sd.played), sectomin(sd.duration), sd.loop ? "yes": "no" ,sd.song_path);
+                            if (curr_song_has_meta) {
+                                printf("Currently playing: %s by %s, Duration: (%s/%s), Genre: %s, looping: %s, Path: '%s'\n", songnname, list->data[i]->author, sectomin(sd.played), sectomin(sd.duration), list->data[i]->genre, sd.loop ? "yes": "no" ,sd.song_path);
+                            } else {
+                                printf("Currently playing: %s, Duration: (%s/%s), looping: %s, Path: '%s'\n", songnname, sectomin(sd.played), sectomin(sd.duration), sd.loop ? "yes": "no" ,sd.song_path);
+                            }
                         pthread_mutex_unlock(&sd.lock);
                     } else if (strcmp("p", input) == 0 || strcmp("pause", input) == 0) {
                         pthread_mutex_lock(&sd.lock);
@@ -140,13 +159,19 @@ int main_nogui(struct filellist *audio_fp, struct filellist *meta_fp) {
                         }
                         printf("Searching for %s...\n", arg);
                         int found = 0;
-                        for (unsigned int j = 0; j < audio_fp->count; j++) {
+                        for (unsigned int j = 0; j < list->count; j++) {
                             char *res = NULL;
-                            
-                            
-                            res = strcasestr(basename(audio_fp->paths[j]), arg);
+                            if (list->data[j]->exists) {
+                                res = strcasestr(list->data[j]->name, arg);
+                            } else {
+                                res = strcasestr(basename(list->paths[j]), arg);
+                            }
                             if (res != NULL) {
-                                printf("found %s\n", basename(audio_fp->paths[j]));
+                                if (list->data[j]->exists) {
+                                    printf("found %s\n", list->data[j]->name);
+                                } else {
+                                    printf("found %s\n", basename(list->paths[j]));
+                                }
                                 found++;
                             }
                         }
@@ -166,9 +191,15 @@ int main_nogui(struct filellist *audio_fp, struct filellist *meta_fp) {
                         }
                         printf("Searching for %s...\n", arg);
                         unsigned int pos = UINT_MAX;
-                        for (unsigned int j = 0; j < audio_fp->count; j++) {
-                            if (strcasecmp(basename(audio_fp->paths[j]), arg) == 0) {
-                                printf("found %s\n", basename(audio_fp->paths[j]));
+                        for (unsigned int j = 0; j < list->count; j++) {
+                            char *name = NULL;
+                            if (list->data[j]->exists) {
+                                name = list->data[j]->name;
+                            } else {
+                                name = basename(list->paths[j]);
+                            }
+                            if (strcasecmp(name, arg) == 0) {
+                                printf("found %s\n", name);
                                 pos = j;
                                 break;
                             }

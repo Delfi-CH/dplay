@@ -98,7 +98,7 @@ struct dplay_conf *parse_conf(const char *conf_path) {
         printf("Failed to open file %s: %s\n", conf_path, strerror(errno));
         exit(1);
     }
-    struct dplay_conf *conf = malloc(sizeof(struct dplay_conf));
+    struct dplay_conf *conf = calloc(1, sizeof(struct dplay_conf));
     assert(conf != NULL);
     char line[2048];
     while (fgets(line, sizeof(line), f) != NULL) {
@@ -150,7 +150,7 @@ struct playlist_conf *parse_playlist(const char *playlist_name, struct dplay_con
         printf("Failed to open file %s: %s\n", buf, strerror(errno));
         exit(1);
     }
-    struct playlist_conf *playlist = malloc(sizeof(struct playlist_conf));
+    struct playlist_conf *playlist = calloc(1, sizeof(struct playlist_conf));
     assert(playlist != NULL);
     char line[2048];
     while (fgets(line, sizeof(line), f) != NULL) {
@@ -192,7 +192,7 @@ struct playlist_conf *parse_playlist(const char *playlist_name, struct dplay_con
             char *content = strstr(line, "=") + 1;
             playlist->song_count = strtoul(content, NULL, 10);
         }
-        if (strncmp("author=", line, 8) == 0) {
+        if (strncmp("author=", line, 7) == 0) {
             char *content = strstr(line, "=") + 1;
             playlist->author = strdup(content);
         }
@@ -204,15 +204,16 @@ struct playlist_conf *parse_playlist(const char *playlist_name, struct dplay_con
 struct song_conf *parse_song_conf(const char *conf_path) {
     FILE *f = fopen(conf_path, "r");
     if (f == NULL) {
-        printf("Failed to open file %s: %s\n", conf_path, strerror(errno));
-        exit(1);
+        //printf("Failed to open file %s: %s\n", conf_path, strerror(errno));
+        return NULL;
     }
-    struct song_conf *song = malloc(sizeof(struct song_conf));
+    struct song_conf *song = calloc(1, sizeof(struct song_conf));
+    song->exists = true;
     assert(song != NULL);
     char line[2048];
     while (fgets(line, sizeof(line), f) != NULL) { 
         if (line[strlen(line)- 1] == '\n') line[strlen(line)- 1] = '\0';
-        if (strncmp("path", line, 5) == 0) {
+        if (strncmp("path=", line, 5) == 0) {
             char *content = strstr(line, "=") + 1;
             song->path = strdup(content);
         }
@@ -226,7 +227,7 @@ struct song_conf *parse_song_conf(const char *conf_path) {
         }
         if (strncmp("date=", line, 5) == 0) {
             char *content = strstr(line, "=") + 1;
-            DH_DATE *date = malloc(sizeof(DH_DATE));
+            DH_DATE *date = calloc(1, sizeof(DH_DATE));
             assert(date != NULL);
             if (!dh_strtodate(date, strdup(content), "-", DDMMYY)) exit(1);
             song->date = date;

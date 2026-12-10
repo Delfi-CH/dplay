@@ -13,7 +13,7 @@ void sleep_ms(long ms) {
    Only effective if N is much smaller than RAND_MAX;
    if this may not be the case, use a better random
    number generator. */
-void shuffle(char **array, size_t n)
+void shuffle_generic(char **array, size_t n)
 {
     if (n > 1) {
         size_t i;
@@ -25,6 +25,29 @@ void shuffle(char **array, size_t n)
 	    }
     }
 }
+
+/* Shuffle stolen from https://benpfaff.org/writings/clc/shuffle.html
+
+   Arrange the N elements of ARRAY in random order.
+   Only effective if N is much smaller than RAND_MAX;
+   if this may not be the case, use a better random
+   number generator. */
+void shuffle(char **array1, struct song_conf **array2, size_t n)
+{
+    if (n > 1) {
+        size_t i;
+	    for (i = 0; i < n - 1; i++) {
+	        size_t j = i + rand() / (RAND_MAX / (n - i) + 1);
+	        char *t = array1[j];
+	        array1[j] = array1[i];
+	        array1[i] = t;
+            struct song_conf *t2 = array2[j];
+	        array2[j] = array2[i];
+	        array2[i] = t2;
+	    }
+    }
+}
+
 
 void usage(char **argv) {
     #if defined(BUILD_GUI) && defined(BUILD_NOGUI)

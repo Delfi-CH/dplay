@@ -111,6 +111,7 @@ int main(int argc, char **argv) {
     flag_list_append(const char *, &cflags, "-Werror");
     flag_list_append(const char *, &cflags, "-Wextra");
     flag_list_append(const char *, &cflags, "-pedantic");
+    flag_list_append(const char *, &cflags, "-ggdb");
     flag_list_append(const char *, &cflags, "-c");
     flag_list_var(&cflags, "-cflags", "Additional Flags passed to the C Compiler");
 

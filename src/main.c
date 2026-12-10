@@ -132,21 +132,36 @@ int main(int argc, char **argv) {
             }
             struct filellist *meta_fp = NULL;
             if (playlist != NULL) {
-                struct filellist *meta_fp = get_directory_list(playlist->meta_dir);
+                meta_fp = get_directory_list(playlist->meta_dir);
                 assert(meta_fp != NULL);
-                if (meta_fp->count != playlist->song_count) {
-                    printf("Song count not equal to amount of metadata files in directory %s! Expected %d, got %d\n", playlist->meta_dir, playlist->song_count, meta_fp->count);
-                    exit(1);
+            }
+            struct song_meta_list *song_list = malloc(sizeof(struct song_meta_list));
+            assert(song_list != NULL);
+            song_list->paths = audio_fp->paths;
+            song_list->count = audio_fp->count;
+            song_list->data = calloc(song_list->count, sizeof(struct song_conf *));
+            if (meta_fp != NULL) {
+                for (unsigned int i = 0; i < song_list->count; i++) {
+                    char buf[2048];
+                    char *sname_no_ext = strndup(basename(song_list->paths[i]), strlen(basename(song_list->paths[i]))-strlen(strrchr(basename(song_list->paths[i]), '.')));
+                    snprintf(buf, 2048, "%s/%s.conf",playlist->meta_dir, sname_no_ext);
+                    struct song_conf *sc = parse_song_conf(buf); 
+                    if (sc == NULL) {
+                        sc = malloc(sizeof(struct song_conf));
+                        assert(sc != 0);
+                        sc->exists = false;
+                    }
+                    song_list->data[i] = sc;
                 }
             }
             srand(time(NULL));
-            shuffle(audio_fp->paths, audio_fp->count);
+            shuffle(song_list->paths,song_list->data, song_list->count);
             while (true) {
-                int rc = main_nogui(audio_fp, meta_fp);
+                int rc = main_nogui(playlist, song_list);
                 if (rc != -1) {
                     return rc;
                 } else {
-                    shuffle(audio_fp->paths, audio_fp->count);
+                    shuffle(song_list->paths, song_list->data, song_list->count);
                     continue;
                 }
             }

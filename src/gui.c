@@ -41,7 +41,7 @@ int main_gui(char *music_folder) {
 
         FilePathList fp =  LoadDirectoryFiles(music_folder);
         srand(time(NULL));
-        shuffle(fp.paths, fp.count);
+        shuffle_generic(fp.paths, fp.count);
 
         unsigned int song_index = 0;
         //bool current_song_running = false;
