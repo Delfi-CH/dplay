@@ -124,15 +124,29 @@ int main(int argc, char **argv) {
             } else {
                 printf("Playing songs from %s\n", music_folder);
             }
-            struct filellist *fp = get_directory_list(music_folder);
+            struct filellist *audio_fp = get_directory_list(music_folder);
+            assert(audio_fp != NULL);
+            if (audio_fp->count != playlist->song_count) {
+                printf("Song count not equal to amount of file in directory %s! Expected %d, got %d\n", music_folder, playlist->song_count, audio_fp->count);
+                exit(1);
+            }
+            struct filellist *meta_fp = NULL;
+            if (playlist != NULL) {
+                struct filellist *meta_fp = get_directory_list(playlist->meta_dir);
+                assert(meta_fp != NULL);
+                if (meta_fp->count != playlist->song_count) {
+                    printf("Song count not equal to amount of metadata files in directory %s! Expected %d, got %d\n", playlist->meta_dir, playlist->song_count, meta_fp->count);
+                    exit(1);
+                }
+            }
             srand(time(NULL));
-            shuffle(fp->paths, fp->count);
+            shuffle(audio_fp->paths, audio_fp->count);
             while (true) {
-                int rc = main_nogui(fp);
+                int rc = main_nogui(audio_fp, meta_fp);
                 if (rc != -1) {
                     return rc;
                 } else {
-                    shuffle(fp->paths, fp->count);
+                    shuffle(audio_fp->paths, audio_fp->count);
                     continue;
                 }
             }

@@ -65,9 +65,9 @@ char **get_directory_list_recursive(const char *directory, char **list)
         }
         #endif
 
-        if (S_ISDIR(st.st_mode)) {
-            path = realloc(path, len + 1);
-            snprintf(path, len + 1, "%s%s/", directory, ep->d_name);
+        if (!S_ISREG(st.st_mode)) {
+            free(path);
+            continue;
         }
 
         char **tmp = realloc(
@@ -113,13 +113,9 @@ struct filellist *get_directory_list(const char *directory)
     if (list == NULL)
         return NULL;
 
-    list_count = 1;
+    list_count = 0;
 
-    char **list_data = malloc(sizeof(char *));
-    if (list_data == NULL)
-        return NULL;
-    
-    list_data[0] = strdup(realdir);
+    char **list_data = NULL;
 
     list_data = get_directory_list_recursive(realdir, list_data);
     list->paths = list_data;

@@ -1,6 +1,4 @@
 #include "dplay.h"
-#include <stdio.h>
-#include <string.h>
 
 char *get_sys_conf_dir(void) {
     #ifdef DISABLE_SYS_CONF_DIR
@@ -201,4 +199,43 @@ struct playlist_conf *parse_playlist(const char *playlist_name, struct dplay_con
     }
     fclose(f);
     return playlist;
+}
+
+struct song_conf *parse_song_conf(const char *conf_path) {
+    FILE *f = fopen(conf_path, "r");
+    if (f == NULL) {
+        printf("Failed to open file %s: %s\n", conf_path, strerror(errno));
+        exit(1);
+    }
+    struct song_conf *song = malloc(sizeof(struct song_conf));
+    assert(song != NULL);
+    char line[2048];
+    while (fgets(line, sizeof(line), f) != NULL) { 
+        if (line[strlen(line)- 1] == '\n') line[strlen(line)- 1] = '\0';
+        if (strncmp("path", line, 5) == 0) {
+            char *content = strstr(line, "=") + 1;
+            song->path = strdup(content);
+        }
+        if (strncmp("name=", line, 5) == 0) {
+            char *content = strstr(line, "=") + 1;
+            song->name = strdup(content);
+        }
+        if (strncmp("author=", line, 7) == 0) {
+            char *content = strstr(line, "=") + 1;
+            song->author = strdup(content);
+        }
+        if (strncmp("date=", line, 5) == 0) {
+            char *content = strstr(line, "=") + 1;
+            DH_DATE *date = malloc(sizeof(DH_DATE));
+            assert(date != NULL);
+            if (!dh_strtodate(date, strdup(content), "-", DDMMYY)) exit(1);
+            song->date = date;
+        }
+        if (strncmp("genre=", line, 6) == 0) {
+            char *content = strstr(line, "=") + 1;
+            song->genre = strdup(content);
+        }
+    }
+    fclose(f);
+    return song;
 }

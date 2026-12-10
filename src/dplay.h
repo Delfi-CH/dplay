@@ -94,8 +94,13 @@ struct song_conf {
     char *name;
     char *author;
     char *date_str;
-    DH_DATE date;
+    DH_DATE *date;
     char *genre;
+};
+
+struct song_meta_list {
+    struct song_conf **data;
+    unsigned int count;
 };
 
 struct filellist {
@@ -108,7 +113,7 @@ void shuffle(char **array, size_t n);
 void usage(char **argv);
 char *sectomin(double seconds);
 void *playsong(void *args);
-int main_nogui(struct filellist *fp);
+int main_nogui(struct filellist *fp, struct filellist *meta_fp);
 int main_gui(char *music_folder);
 bool file_exists(const char *file);
 bool dir_exists(const char *dir);
@@ -118,6 +123,7 @@ char *get_sys_data_dir(void);
 char *get_user_data_dir(void);
 struct dplay_conf *parse_conf(const char *conf_path);
 struct playlist_conf *parse_playlist(const char *playlist_name, struct dplay_conf *conf);
+struct song_conf *parse_song_conf(const char *conf_path);
 bool file_is_audio_file(const char *filename);
 struct filellist *get_directory_list(const char *directory);
 void free_directory_list(struct filellist *list);
