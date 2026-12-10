@@ -63,6 +63,7 @@ struct build_config {
     bool enable_nogui;
     bool bundle;
     bool enable_magic;
+    bool enable_dbus;
 
     char *cc_command;
     char *prefix;
@@ -114,6 +115,7 @@ void print_config(struct build_config *conf) {
     print("Building gui: %s", conf->enable_gui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Building terminal interface: %s", conf->enable_nogui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Building with libmagic support: %s", conf->enable_magic ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Building with sdbus support: %s", conf->enable_dbus ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Bundling app: %s", conf->bundle ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Source directory: %s", conf->source_dir);
     print("Build directory: %s", conf->build_dir);
@@ -153,6 +155,10 @@ bool write_config(struct build_config *conf, bool force) {
 
     if (conf->enable_magic) {
         sb_append_cstr(&sb, "#define BUILD_MAGIC\n");
+    }
+
+    if (conf->enable_magic) {
+        sb_append_cstr(&sb, "#define BUILD_DBUS\n");
     }
 
     sb_append_cstr(&sb, "#define PREFIX ");
@@ -211,6 +217,8 @@ int main(int argc, char **argv) {
     bool *disable_tty = flag_bool("-disable-tty", false, "Build without TTY support.");
     bool *enable_magic = flag_bool("-enable-magic", true, "Build with libmagic support.");
     bool *disable_magic = flag_bool("-disable-magic", false, "Build without libmagic support.");
+    bool *enable_dbus = flag_bool("-enable-dbus", true, "Build with dbus (sdbus) support.");
+    bool *disable_dbus = flag_bool("-disable-dbus", false, "Build without (sdbus) support.");
     bool *enable_bundle = flag_bool("-enable-bundle", false, "Bundle the app.");
     bool *disable_bundle = flag_bool("-disable-bundle", false, "Dont bunlde the app.");
 
@@ -250,10 +258,16 @@ int main(int argc, char **argv) {
     } else if (*enable_bundle) {
         conf.bundle = true;
     }
+
     if (*disable_magic) {
         conf.enable_magic = false;
     } else if (*enable_magic) {
         conf.enable_magic = true;
+    }
+    if (*disable_dbus) {
+        conf.enable_dbus = false;
+    } else if (*enable_dbus) {
+        conf.enable_dbus = true;
     }
 
     conf.compiler = strtocompiler(*compiler);
@@ -289,8 +303,9 @@ int main(int argc, char **argv) {
             break;
     }
 
-    if (conf.target_is_mingw) {
+    if (conf.target_is_mingw || conf.target_is_win32) {
         conf.enable_magic = false;
+        conf.enable_dbus = false;
     }
 
     print_config(&conf);

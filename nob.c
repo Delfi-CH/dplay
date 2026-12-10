@@ -73,7 +73,11 @@ bool do_link(char *cc, char *outfile) {
 
         #ifdef BUILD_MAGIC
             cmd_append(&cmd, "-lmagic");
-        #endif  
+        #endif
+
+        #ifdef BUILD_DBUS
+            cmd_append(&cmd, "-lsystemd");
+        #endif 
     #elif TARGET == T_MINGW
         cmd_append(&cmd, "-lpthread", "-lwinmm");
         #ifdef BUILD_GUI

@@ -27,6 +27,7 @@ cc nob.c -o nob
 - zlib (libz)
 - bzip2 (libbz2)
 - readline (libreadline)
+- systemd (sdbus)
 
 #### Windows (mingw)
 
