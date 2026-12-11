@@ -1,14 +1,18 @@
 #include "dplay.h"
 
-static struct song_data sd = {0};
-static bool play_next = false;
+struct song_data sd = {0};
+pthread_t thread;
+unsigned int nogui_index = 0;
+bool nogui_play_next = false;
+
+extern struct dbus_player dp;
 
 static int hook(void) {
     pthread_mutex_lock(&sd.lock);
         bool finished = !sd.shoud_play;
     pthread_mutex_unlock(&sd.lock);
     if (finished) {
-        play_next = true;
+        nogui_play_next = true;
         rl_done = 1;
     }
     return 0;
@@ -16,6 +20,13 @@ static int hook(void) {
 
 int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
     #ifdef BUILD_NOGUI
+
+        #ifdef BUILD_DBUS
+
+        #else 
+
+        #endif
+
         bool loop = true;
         bool has_playlist = false;
         if (playlist != NULL) {
@@ -27,24 +38,23 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
         }
 
         do {
-            for (unsigned int i = 0; i < list->count; i++) {
+            for (; nogui_index < list->count; nogui_index++) {
                 bool curr_song_has_meta = false;
-                if (list->data[i]->exists) {
+                if (list->data[nogui_index]->exists) {
                     curr_song_has_meta = true;
                 }
-                if(!file_is_audio_file(list->paths[i])) {
-                    printf("Error: %s is not an audio file! Skipping...\n", list->paths[i]);
+                if(!file_is_audio_file(list->paths[nogui_index])) {
+                    printf("Error: %s is not an audio file! Skipping...\n", list->paths[nogui_index]);
                     break;
                 }
-                play_next = false;
+                nogui_play_next = false;
                 char *songnname = NULL;
                 if (curr_song_has_meta) {
-                    songnname = list->data[i]->name;
+                    songnname = list->data[nogui_index]->name;
                 } else {
-                    songnname = basename(list->paths[i]);
+                    songnname = basename(list->paths[nogui_index]);
                 }
-                pthread_t thread;
-                sd.song_path = list->paths[i];
+                sd.song_path = list->paths[nogui_index];
                 sd.song_name = songnname;
                 sd.duration = 0.0f;
                 sd.played = 0.0f;
@@ -67,9 +77,9 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
 
                 pthread_mutex_lock(&sd.lock);
                     if (curr_song_has_meta) {
-                        printf("Now playing: %s by %s, Duration (%s), Genre: %s, Song %d/%d\n", songnname, list->data[i]->author, sectomin(sd.duration), list->data[i]->genre, i + 1, list->count);
+                        printf("Now playing: %s by %s, Duration (%s), Genre: %s, Song %d/%d\n", songnname, list->data[nogui_index]->author, sectomin(sd.duration), list->data[nogui_index]->genre, nogui_index + 1, list->count);
                     } else {
-                        printf("Now playing: %s, Duration (%s), Song %d/%d\n", songnname, sectomin(sd.duration), i + 1, list->count);
+                        printf("Now playing: %s, Duration (%s), Song %d/%d\n", songnname, sectomin(sd.duration), nogui_index + 1, list->count);
                     }
                 pthread_mutex_unlock(&sd.lock);
 
@@ -77,7 +87,7 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
                     char prompt[TEXT_MAXLEN] = "dplay> ";
                     rl_event_hook = hook;
                     char *input = readline(prompt);
-                    if (play_next) break;
+                    if (nogui_play_next) break;
                     if (input == NULL) return 0;
                     add_history(input);
 
@@ -104,7 +114,7 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
                         }
                         pthread_mutex_lock(&sd.lock);
                             if (curr_song_has_meta) {
-                                printf("Currently playing: %s by %s, Duration: (%s/%s), Genre: %s, looping: %s, Path: '%s'\n", songnname, list->data[i]->author, sectomin(sd.played), sectomin(sd.duration), list->data[i]->genre, sd.loop ? "yes": "no" ,sd.song_path);
+                                printf("Currently playing: %s by %s, Duration: (%s/%s), Genre: %s, looping: %s, Path: '%s'\n", songnname, list->data[nogui_index]->author, sectomin(sd.played), sectomin(sd.duration), list->data[nogui_index]->genre, sd.loop ? "yes": "no" ,sd.song_path);
                             } else {
                                 printf("Currently playing: %s, Duration: (%s/%s), looping: %s, Path: '%s'\n", songnname, sectomin(sd.played), sectomin(sd.duration), sd.loop ? "yes": "no" ,sd.song_path);
                             }
@@ -124,14 +134,14 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
                         pthread_mutex_lock(&sd.lock);
                             sd.stop = true;
                         pthread_mutex_unlock(&sd.lock);
-                        i -= 2;
+                        nogui_index -= 2;
                         break;
                     } else if (strcmp("rr", input) == 0 || strcmp("rewind", input) == 0) {
                         free(input);
                         pthread_mutex_lock(&sd.lock);
                             sd.stop = true;
                         pthread_mutex_unlock(&sd.lock);
-                        i--;
+                        nogui_index--;
                         break;
                     } else if (strcmp("l", input) == 0 || strcmp("loop", input) == 0) {
                         pthread_mutex_lock(&sd.lock);
@@ -208,7 +218,7 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
                             pthread_mutex_lock(&sd.lock);
                                 sd.stop = true;
                             pthread_mutex_unlock(&sd.lock);
-                            i = pos -1;
+                            nogui_index = pos -1;
                             free(input);
                             break;
                         } else {

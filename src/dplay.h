@@ -66,6 +66,24 @@
 #define MPRIS_PATH   "/org/mpris/MediaPlayer2"
 #define MPRIS_ROOT   "org.mpris.MediaPlayer2"
 #define MPRIS_PLAYER "org.mpris.MediaPlayer2.Player"
+#define MPRIS_PLAYER_NAME "org.mpris.MediaPlayer2.dplay"
+
+#define DBUS_OFFSET(f) offsetof(struct dbus_player, f)
+#define DBUS_CHANGE SD_BUS_VTABLE_PROPERTY_EMITS_CHANGE
+
+struct dbus_data {
+    sd_bus *bus;
+    sd_bus_slot *s_root;
+    sd_bus_slot *s_player;
+};
+
+#else 
+
+struct dbus_data {
+    void *bus;
+    void *s_root;
+    void *s_player;
+};
 
 #endif
 
@@ -122,6 +140,30 @@ struct filellist {
     unsigned int count;  
 };
 
+struct dbus_player {
+    int can_quit;
+    int can_raise;
+    int has_track_list;
+    const char *identity;
+    const char *playback_status;
+    double rate;
+    double min_rate;
+    double max_rate;
+    double volume;
+    int64_t position; // in ms
+    int can_go_next;
+    int can_go_previous;
+    int can_play;
+    int can_pause;
+    int can_seek;
+    int can_control;
+    const char *title;
+    const char *artist;
+    int64_t length_us;
+};
+
+
+
 void sleep_ms(long ms);
 void shuffle(char **array1, struct song_conf **array2, size_t n);
 void shuffle_generic(char **array, size_t n);
@@ -142,5 +184,7 @@ struct song_conf *parse_song_conf(const char *conf_path);
 bool file_is_audio_file(const char *filename);
 struct filellist *get_directory_list(const char *directory);
 void free_directory_list(struct filellist *list);
+struct dbus_data *dbus_init();
+void dbus_deinit(struct dbus_data *busdata);
 
 #endif
