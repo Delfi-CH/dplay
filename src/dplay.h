@@ -144,6 +144,7 @@ struct dbus_player {
     int can_quit;
     int can_raise;
     int has_track_list;
+    int track_id;
     const char *identity;
     const char *playback_status;
     double rate;
@@ -160,6 +161,7 @@ struct dbus_player {
     const char *title;
     const char *artist;
     int64_t length_us;
+    pthread_mutex_t lock;
 };
 
 
@@ -186,5 +188,10 @@ struct filellist *get_directory_list(const char *directory);
 void free_directory_list(struct filellist *list);
 struct dbus_data *dbus_init();
 void dbus_deinit(struct dbus_data *busdata);
+#ifdef BUILD_DBUS
+void dbus_emit_status(sd_bus *bus);
+void dbus_emit_metadata(sd_bus *bus);
+void dbus_emit_seeked(sd_bus *bus);
+#endif
 
 #endif

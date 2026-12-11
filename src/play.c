@@ -85,6 +85,10 @@ void *playsong(void *args) {
                 sd->played = played;
             pthread_mutex_unlock(&sd->lock);
 
+            #ifdef BUILD_DBUS
+            
+            #endif
+
             if (!loop && ma_sound_at_end(&sound)) break;
         }
         sleep_ms(10);

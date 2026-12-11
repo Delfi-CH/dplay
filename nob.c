@@ -50,6 +50,10 @@ bool do_link(char *cc, char *outfile) {
         NOB_TODO("Implement tty on msvc systems");
     #endif
 
+    #if defined(BUILD_DBUS) && TARGET == T_LINUX
+        cmd_append(&cmd, BUILDDIR"dbus.o");
+    #endif
+
     #ifdef BUILD_GUI
         #if TARGET == T_LINUX
             cmd_append(&cmd, BUILDDIR"gui.o", BUILDDIR"tinyfiledialogs.o", THIRDPARTYDIR"raylib-6.2_linux_amd64/lib/libraylib.a");
@@ -204,6 +208,15 @@ int main(int argc, char **argv) {
     if (!build_file(SRCDIR"dirtraverse.c", BUILDDIR"dirtraverse.o", *cc_command, &cflags)) return 1;
     #if TARGET == T_MINGW || TARGET == T_WIN32
         if (!build_file(SRCDIR"win32.c", BUILDDIR"win32.o", *cc_command, &cflags)) return 1;
+    #endif
+    #ifdef BUILD_DBUS   
+        Flag_List tmp_cflags4 = {0};
+
+        for (int i = 0; i < cflags.count; ++i) {
+            flag_list_append(const char*, &tmp_cflags4, cflags.items[i]);
+        }
+        flag_list_append(const char *, &tmp_cflags4, "-Wno-unused-parameter");
+        if (!build_file(SRCDIR"dbus.c", BUILDDIR"dbus.o", *cc_command, &tmp_cflags4)) return 1;
     #endif
     Flag_List tmp_cflags = {0};
 
