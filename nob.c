@@ -40,7 +40,7 @@ bool build_file(char *infile, char *outfile, char *cc, Flag_List *cflags) {
 bool do_link(char *cc, char *outfile) {
     Cmd cmd = {0};
     cmd_append(&cmd, cc);
-    cmd_append(&cmd, BUILDDIR"main.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o");
+    cmd_append(&cmd, BUILDDIR"dplay.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o");
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
     #endif
@@ -138,7 +138,7 @@ int main(int argc, char **argv) {
 
     if (*clean) {
         delete_file(BUILDDIR"gui.o");
-        delete_file(BUILDDIR"main.o");
+        delete_file(BUILDDIR"dplay.o");
         delete_file(BUILDDIR"miniaudio.o");
         delete_file(BUILDDIR"misc.o");
         delete_file(BUILDDIR"nogui.o");
@@ -201,9 +201,17 @@ int main(int argc, char **argv) {
 
     if (!nob_mkdir_if_not_exists(BUILDDIR)) return 1;
 
+    Cmd cmd = {0};
+    #if defined BUILD_BUNLDE && TARGET == T_LINUX
+       cmd_append(&cmd, "cc", "-o", "bundle", "bundle.c", "-lm","-lX11", "-l:libraylib.a", "-L./thirdparty/raylib-6.2_linux_amd64/lib");
+       if(!cmd_run(&cmd)) return 1;
+       cmd_append(&cmd, "./bundle");
+       if(!cmd_run(&cmd)) return 1;
+    #endif
+
     if (!build_file(SRCDIR"misc.c", BUILDDIR"misc.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"play.c", BUILDDIR"play.o", *cc_command, &cflags)) return 1;
-    if (!build_file(SRCDIR"main.c", BUILDDIR"main.o", *cc_command, &cflags)) return 1;
+    if (!build_file(SRCDIR"dplay.c", BUILDDIR"dplay.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"conf.c", BUILDDIR"conf.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"dirtraverse.c", BUILDDIR"dirtraverse.o", *cc_command, &cflags)) return 1;
     #if TARGET == T_MINGW || TARGET == T_WIN32
@@ -265,7 +273,6 @@ int main(int argc, char **argv) {
         if (!do_link(*cc_command, "dplay")) return 1;
     #endif
     if (*run) {
-        Cmd cmd = {0};
         #if !defined _WIN32 && TARGET == T_MINGW
             cmd_append(&cmd, "wine", "dplay.exe", "-n", "-c", "./example/dplay.conf");
         #elif defined _WIN32
