@@ -54,7 +54,7 @@ char *get_user_conf_dir(void) {
                     exit(3);
                 };
             #endif
-            snprintf(buf2, 512, "%s/.dplay/data", home);
+            snprintf(buf2, 512, "%s/.dplay/conf", home);
             return strdup(buf2);
         }
     #endif

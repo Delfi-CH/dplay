@@ -218,7 +218,7 @@ int main(int argc, char **argv) {
     bool *enable_magic = flag_bool("-enable-magic", true, "Build with libmagic support.");
     bool *disable_magic = flag_bool("-disable-magic", false, "Build without libmagic support.");
     bool *enable_dbus = flag_bool("-enable-dbus", true, "Build with dbus (sdbus) support.");
-    bool *disable_dbus = flag_bool("-disable-dbus", false, "Build without (sdbus) support.");
+    bool *disable_dbus = flag_bool("-disable-dbus", false, "Build without dbus (sdbus) support.");
     bool *enable_bundle = flag_bool("-enable-bundle", false, "Bundle the app.");
     bool *disable_bundle = flag_bool("-disable-bundle", false, "Dont bunlde the app.");
 

@@ -1,6 +1,22 @@
 # dplay
 
-audio player application for wav, mp3 and flac.
+**This app is very early in development. Do not expect full functionality.**
+
+An application for playing playlists of mp3, flac and wav audio files.
+
+## Documentation
+
+### Directories
+
+#### Linux
+
+The dplay binary will be installed to either `~/.local/bin/dplay` or `/usr/bin/dplay` if you are on a system without the XDG Base Directory Specification.
+
+User configuration will be in `~/.config/dplay` or `~/.dplay/conf`.
+
+User data will be in `~/.local/share/dplay` or `~/.dplay/data`.
+
+System settings will be in `/etc/dplay` and system data wil be in `/var/dplay`.
 
 ## Building
 
@@ -64,6 +80,11 @@ OPTIONS:
         Default: true
     --disable-magic
         Build without libmagic support.
+    --enable-dbus
+        Build with dbus (sdbus) support.
+        Default: true
+    --disable-dbus
+        Build without dbus (sdbus) support.
     --enable-bundle
         Bundle the app.
     --disable-bundle
