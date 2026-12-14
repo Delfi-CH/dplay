@@ -100,6 +100,10 @@ struct dplay_conf *parse_conf(const char *conf_path) {
     }
     struct dplay_conf *conf = calloc(1, sizeof(struct dplay_conf));
     assert(conf != NULL);
+    conf->prefer_gtk = false;
+    conf->prefer_raylib = false;
+    conf->prefer_tty = false;
+    conf->prefer_tui = false;
     char line[2048];
     while (fgets(line, sizeof(line), f) != NULL) {
         if (line[strlen(line)- 1] == '\n') line[strlen(line)- 1] = '\0';
@@ -133,9 +137,17 @@ struct dplay_conf *parse_conf(const char *conf_path) {
             char *content = strstr(line, "=") + 1;
             conf->enable_default_playlist = strncmp("true", content, 4) == 0 ? true : false;
         }
-        if (strncmp("prefer_nogui=", line, 13) == 0) {
+        if (strncmp("prefered_mode=", line, 13) == 0) {
             char *content = strstr(line, "=") + 1;
-            conf->prefer_nogui = strncmp("true", content, 4) == 0 ? true : false;
+            if (strncmp("tty", content , 3)) {
+                conf->prefer_tty = true;
+            } else if (strncmp("tui", content , 3)) {
+                conf->prefer_tui = true;
+            } else if (strncmp("raylib", content , 6)) {
+                conf->prefer_raylib = true;
+            } else if (strncmp("gtk", content , 3)) {
+                conf->prefer_gtk = true;
+            }
         }
     }
     fclose(f);

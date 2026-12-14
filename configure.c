@@ -59,8 +59,10 @@ char *compilertostr(enum compilers c) {
 }
 
 struct build_config {
-    bool enable_gui;
-    bool enable_nogui;
+    bool enable_raylib;
+    bool enable_gtk;
+    bool enable_tty;
+    bool enable_tui;
     bool bundle;
     bool enable_magic;
     bool enable_dbus;
@@ -112,8 +114,10 @@ void print_config(struct build_config *conf) {
         print("Target compiler: unknown");
         break;
     }
-    print("Building gui: %s", conf->enable_gui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
-    print("Building terminal interface: %s", conf->enable_nogui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Building raylib gui: %s", conf->enable_raylib ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Building gtk gui: %s", conf->enable_gtk ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Building TTY terminal interface: %s", conf->enable_tty ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Building TUI terminal interface: %s", conf->enable_tui ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Building with libmagic support: %s", conf->enable_magic ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Building with sdbus support: %s", conf->enable_dbus ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Bundling app: %s", conf->bundle ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
@@ -139,11 +143,17 @@ bool write_config(struct build_config *conf, bool force) {
     sb_append_cstr(&sb, "#ifndef DPLAY_CONFIG_H_\n");
     sb_append_cstr(&sb, "#define DPLAY_CONFIG_H_\n");
     sb_append_cstr(&sb, "\n");
-    if (conf->enable_gui) {
-        sb_append_cstr(&sb, "#define BUILD_GUI\n");
+    if (conf->enable_raylib) {
+        sb_append_cstr(&sb, "#define BUILD_RAYLIB\n");
     }
-    if (conf->enable_nogui) {
-        sb_append_cstr(&sb, "#define BUILD_NOGUI\n");
+    if (conf->enable_tty) {
+        sb_append_cstr(&sb, "#define BUILD_TTY\n");
+    }
+    if (conf->enable_tui) {
+        sb_append_cstr(&sb, "#define BUILD_TUI\n");
+    }
+    if (conf->enable_gtk) {
+        sb_append_cstr(&sb, "#define BUILD_GTK\n");
     }
     if (conf->bundle) {
         sb_append_cstr(&sb, "#define BUILD_BUNLDE\n");
@@ -211,8 +221,12 @@ int main(int argc, char **argv) {
     bool *help = flag_bool("-help", false, "Print this message and exit.");
     bool *force = flag_bool("-force", false, "Forcefully overwrite configuration.");
 
-    bool *enable_gui = flag_bool("-enable-gui", true, "Build with GUI support.");
-    bool *disable_gui = flag_bool("-disable-gui", false, "Build without GUI support.");
+    bool *enable_gui = flag_bool("-enable-raylib", true, "Build with Raylib support.");
+    bool *disable_gui = flag_bool("-disable-raylib", false, "Build without Raylib support.");
+    bool *enable_gtk = flag_bool("-enable-gtk", true, "Build with GTK support.");
+    bool *disable_gtk = flag_bool("-disable-gtk", false, "Build without GTK support.");
+    bool *enable_tui = flag_bool("-enable-tui", true, "Build with TUI support.");
+    bool *disable_tui = flag_bool("-disable-tui", false, "Build without TUI support.");
     bool *enable_tty = flag_bool("-enable-tty", true, "Build with TTY support.");
     bool *disable_tty = flag_bool("-disable-tty", false, "Build without TTY support.");
     bool *enable_magic = flag_bool("-enable-magic", true, "Build with libmagic support.");
@@ -244,19 +258,29 @@ int main(int argc, char **argv) {
     }
 
     if (*disable_gui) {
-        conf.enable_gui = false;
+        conf.enable_raylib = false;
     } else if (*enable_gui) {
-        conf.enable_gui = true;
+        conf.enable_raylib = true;
     }
     if (*disable_tty) {
-        conf.enable_nogui = false;
+        conf.enable_tty = false;
     } else if (*enable_tty) {
-        conf.enable_nogui = true;
+        conf.enable_tty = true;
     }
     if (*disable_bundle) {
         conf.bundle = false;
     } else if (*enable_bundle) {
         conf.bundle = true;
+    }
+    if (*disable_gtk) {
+        conf.enable_gtk = false;
+    } else if (*enable_gtk) {
+        conf.enable_gtk = true;
+    }
+    if (*disable_tui) {
+        conf.enable_tui = false;
+    } else if (*enable_tui) {
+        conf.enable_tui = true;
     }
 
     if (*disable_magic) {

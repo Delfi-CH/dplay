@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #define FLAG_IMPLEMENTATION
 #include "thirdparty/flag.h"
@@ -37,43 +38,93 @@ bool build_file(char *infile, char *outfile, char *cc, Flag_List *cflags) {
     return true;
 }
 
-bool do_link(char *cc, char *outfile) {
+bool link_main(char *cc, char *outfile) {
     Cmd cmd = {0};
     cmd_append(&cmd, cc);
-    cmd_append(&cmd, BUILDDIR"dplay.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o");
+    cmd_append(&cmd, BUILDDIR"dplay.o", BUILDDIR"misc.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o");
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
     #endif
-    #if defined(BUILD_NOGUI) && TARGET != T_WIN32
-        cmd_append(&cmd, BUILDDIR"nogui.o");
-    #else
-        NOB_TODO("Implement tty on msvc systems");
+    cmd_append(&cmd, "-o", outfile);
+    #ifdef BUILD_MAGIC
+        cmd_append(&cmd, "-lmagic");
+    #endif
+     #ifdef BUILD_TTY
+        cmd_append(&cmd, "-lreadline");
     #endif
 
+    return cmd_run(&cmd);
+}
+
+bool link_raylib(char *cc, char *outfile) {
+    Cmd cmd = {0};
+    cmd_append(&cmd, cc, "-shared");
+    cmd_append(&cmd, BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o", BUILDDIR"raylib.o", BUILDDIR"tinyfiledialogs.o");
+    #if TARGET == T_MINGW || TARGET == T_WIN32
+        cmd_append(&cmd, BUILDDIR"win32.o", THIRDPARTYDIR"raylib-6.2_win64_mingw-w64/lib/libraylib.a");
+    #else 
+        cmd_append(&cmd, THIRDPARTYDIR"raylib-6.2_linux_amd64/lib/libraylib.a");
+    #endif
     #if defined(BUILD_DBUS) && TARGET == T_LINUX
         cmd_append(&cmd, BUILDDIR"dbus.o");
-    #endif
-
-    #ifdef BUILD_GUI
-        #if TARGET == T_LINUX
-            cmd_append(&cmd, BUILDDIR"gui.o", BUILDDIR"tinyfiledialogs.o", THIRDPARTYDIR"raylib-6.2_linux_amd64/lib/libraylib.a");
-        #elif TARGET == T_MINGW
-            cmd_append(&cmd, BUILDDIR"gui.o", BUILDDIR"tinyfiledialogs.o", THIRDPARTYDIR"raylib-6.2_win64_mingw-w64/lib/libraylib.a");
-        #elif TARGET == T_WIN32
-            NOB_TODO("Implement msvc");
-        #endif
     #endif
 
     cmd_append(&cmd, "-o", outfile);
 
     #if TARGET == T_LINUX
         cmd_append(&cmd, "-lpthread", "-lm");
-        #ifdef BUILD_GUI
+        #ifdef BUILD_RAYLIB
             cmd_append(&cmd, "-lX11");
         #endif
-        #ifdef BUILD_NOGUI
-            cmd_append(&cmd, "-lreadline");
+        #ifdef BUILD_MAGIC
+            cmd_append(&cmd, "-lmagic");
         #endif
+
+        #ifdef BUILD_DBUS
+            cmd_append(&cmd, "-lsystemd");
+        #endif 
+    #elif TARGET == T_MINGW
+        cmd_append(&cmd, "-lpthread", "-lwinmm");
+        #ifdef BUILD_RAYLIB
+            cmd_append(&cmd, "-lopengl32", "-lgdi32", "-lole32", "-lcomdlg32");
+        #endif
+        #ifdef BUILD_MAGIC
+            cmd_append(&cmd, "-lmagic");
+        #endif  
+    #elif TARGET == T_WIN32
+        NOB_TODO("Implement msvc");
+    #endif
+
+    return cmd_run(&cmd);
+}
+
+bool link_gtk(char *cc, char *outfile) {
+    nob_log(NOB_ERROR, "link_gtk: Not yet implemted!");
+    return true;
+}
+
+bool link_tui(char *cc, char *outfile) {
+    nob_log(NOB_ERROR, "link_tui: Not yet implemted!");
+    return true;
+}
+
+bool link_tty(char *cc, char *outfile) {
+    Cmd cmd = {0};
+    cmd_append(&cmd, cc, "-shared");
+    cmd_append(&cmd, BUILDDIR"tty.o", BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o");
+    #if TARGET == T_MINGW || TARGET == T_WIN32
+        cmd_append(&cmd, BUILDDIR"win32.o");
+    #endif
+
+    #if defined(BUILD_DBUS) && TARGET == T_LINUX
+        cmd_append(&cmd, BUILDDIR"dbus.o");
+    #endif
+
+    cmd_append(&cmd, "-o", outfile);
+
+    #if TARGET == T_LINUX
+        cmd_append(&cmd, "-lpthread", "-lm");
+        cmd_append(&cmd, "-lreadline");
 
         #ifdef BUILD_MAGIC
             cmd_append(&cmd, "-lmagic");
@@ -84,15 +135,15 @@ bool do_link(char *cc, char *outfile) {
         #endif 
     #elif TARGET == T_MINGW
         cmd_append(&cmd, "-lpthread", "-lwinmm");
-        #ifdef BUILD_GUI
-            cmd_append(&cmd, "-lopengl32", "-lgdi32", "-lole32", "-lcomdlg32");
-        #endif
-        #ifdef BUILD_NOGUI
-            cmd_append(&cmd, "-lreadline");
-        #endif
+        cmd_append(&cmd, "-lreadline");
+
         #ifdef BUILD_MAGIC
             cmd_append(&cmd, "-lmagic");
-        #endif  
+        #endif
+
+        #ifdef BUILD_DBUS
+            cmd_append(&cmd, "-lsystemd");
+        #endif 
     #elif TARGET == T_WIN32
         NOB_TODO("Implement msvc");
     #endif
@@ -120,6 +171,7 @@ int main(int argc, char **argv) {
     flag_list_append(const char *, &cflags, "-Wextra");
     flag_list_append(const char *, &cflags, "-pedantic");
     flag_list_append(const char *, &cflags, "-ggdb");
+    flag_list_append(const char *, &cflags, "-fPIC");
     flag_list_append(const char *, &cflags, "-c");
     flag_list_var(&cflags, "-cflags", "Additional Flags passed to the C Compiler");
 
@@ -137,20 +189,25 @@ int main(int argc, char **argv) {
     }
 
     if (*clean) {
-        delete_file(BUILDDIR"gui.o");
         delete_file(BUILDDIR"dplay.o");
         delete_file(BUILDDIR"miniaudio.o");
         delete_file(BUILDDIR"misc.o");
-        delete_file(BUILDDIR"nogui.o");
+        delete_file(BUILDDIR"tty.o");
         delete_file(BUILDDIR"play.o");
         delete_file(BUILDDIR"tinyfiledialogs.o");
         delete_file(BUILDDIR"win32.o");
         delete_file(BUILDDIR"date.o");
         delete_file(BUILDDIR"conf.o");
         delete_file(BUILDDIR"dirtraverse.o");
+        delete_file(BUILDDIR"dbus.o");
+        delete_file(BUILDDIR"raylib.o");
         delete_file(BUILDDIR);
         delete_file("dplay");
         delete_file("dplay.exe");
+        delete_file("dplay-tty.so");
+        delete_file("dplay-raylib.so");
+        delete_file("dplay-tty.dll");
+        delete_file("dplay-raylib.dll");
         return 0;
     }
 
@@ -184,6 +241,10 @@ int main(int argc, char **argv) {
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd, "install", "-Dm","755",exename, temp_sprintf("%s/.local/bin/dplay", home));
                     if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd, "install", "-Dm","644","dplay-tty.so", temp_sprintf("%s/.local/bin/dplay-tty.so", home));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd, "install", "-Dm","644","dplay-raylib.so", temp_sprintf("%s/.local/bin/dplay-raylib.so", home));
+                    if (!cmd_run(&cmd)) return 1;
                 } else {
                     nob_log(NOB_WARNING, "%s/.local/bin doesnt exist! Assuming %s/.config and %s/.local/share wont exist either! Installing %s globally...", home, home, home, exename);
                     Cmd cmd = {0};
@@ -192,6 +253,10 @@ int main(int argc, char **argv) {
                     cmd_append(&cmd, "install", "-D", temp_sprintf("%s/.dplay/data", home));
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd,"sudo", "install", "-Dm","755",exename, temp_sprintf("%s%s%s%s", *destdir, *prefix, *bindir, exename));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd,"sudo", "install", "-Dm","644","dplay-tty.so", temp_sprintf("%s%s%s%s", *destdir, *prefix, *bindir, "dplay-tty.so"));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd,"sudo", "install", "-Dm","644","dplay-raylib.so", temp_sprintf("%s%s%s%s", *destdir, *prefix, *bindir, "dplay-raylib.so"));
                     if (!cmd_run(&cmd)) return 1;
                 }
             #endif
@@ -246,8 +311,8 @@ int main(int argc, char **argv) {
     flag_list_append(const char *, &tmp_cflags3, "-DDATE_IMPLEMENTATION");
     if (!build_file(THIRDPARTYDIR"date.h", BUILDDIR"date.o", *cc_command, &tmp_cflags3)) return 1;
 
-    #ifdef BUILD_GUI
-        if (!build_file(SRCDIR"gui.c", BUILDDIR"gui.o", *cc_command, &cflags)) return 1;
+    #ifdef BUILD_RAYLIB
+        if (!build_file(SRCDIR"gui/raylib/main.c", BUILDDIR"raylib.o", *cc_command, &cflags)) return 1;
         #if TARGET == T_MINGW || TARGET == T_WIN32
             Flag_List tmp_cflags2 = {0};
 
@@ -260,17 +325,41 @@ int main(int argc, char **argv) {
             if (!build_file(THIRDPARTYDIR"tinyfiledialogs/tinyfiledialogs.c", BUILDDIR"tinyfiledialogs.o", *cc_command, &cflags)) return 1;
         #endif
     #endif
-    #ifdef BUILD_NOGUI
-        if (!build_file(SRCDIR"nogui.c", BUILDDIR"nogui.o", *cc_command, &cflags)) return 1;
+    #ifdef BUILD_TTY
+        if (!build_file(SRCDIR"tty/main.c", BUILDDIR"tty.o", *cc_command, &cflags)) return 1;
     #endif
 
     if (!procs_flush(&procs))
         return 1;
 
     #if TARGET == T_MINGW || TARGET == T_WIN32
-        if (!do_link(*cc_command, "dplay.exe")) return 1;
+        if (!link_main(*cc_command, "dplay.exe")) return 1;
+        #ifdef BUILD_GTK
+            if (!link_gtk(*cc_command, "dplay-gtk.dll")) return 1;
+        #endif
+        #ifdef BUILD_RAYLIB
+            if (!link_raylib(*cc_command, "dplay-raylib.dll")) return 1;
+        #endif
+        #ifdef BUILD_TUI
+            if (!link_tui(*cc_command, "dplay-tui.dll")) return 1;
+        #endif
+        #ifdef BUILD_TTY
+            if (!link_tty(*cc_command, "dplay-tty.dll")) return 1;
+        #endif
     #else
-        if (!do_link(*cc_command, "dplay")) return 1;
+        if (!link_main(*cc_command, "dplay")) return 1;
+        #ifdef BUILD_GTK
+            if (!link_gtk(*cc_command, "dplay-gtk.so")) return 1;
+        #endif
+        #ifdef BUILD_RAYLIB
+            if (!link_raylib(*cc_command, "dplay-raylib.so")) return 1;
+        #endif
+        #ifdef BUILD_TUI
+            if (!link_tui(*cc_command, "dplay-tui.so")) return 1;
+        #endif
+        #ifdef BUILD_TTY
+            if (!link_tty(*cc_command, "dplay-tty.so")) return 1;
+        #endif
     #endif
     if (*run) {
         #if !defined _WIN32 && TARGET == T_MINGW

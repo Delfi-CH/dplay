@@ -1,4 +1,4 @@
-#include "dplay.h"
+#include "../dplay.h"
 
 struct song_data sd = {0};
 pthread_t thread;
@@ -24,7 +24,7 @@ static int hook(void) {
 }
 
 int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
-    #ifdef BUILD_NOGUI
+    #ifdef BUILD_TTY
         dbus = dbus_init();
         bool loop = true;
         bool has_playlist = false;

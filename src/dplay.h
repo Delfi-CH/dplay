@@ -40,7 +40,7 @@
 
 #endif
 
-#ifdef BUILD_GUI
+#ifdef BUILD_RAYLIB
 
 // Raylib
 #include "../thirdparty/raylib-6.2_linux_amd64/include/raylib.h"
@@ -50,7 +50,7 @@
 
 #endif
 
-#ifdef BUILD_NOGUI
+#ifdef BUILD_TTY
 
 // Readline
 #include <readline/readline.h>
@@ -107,7 +107,10 @@ struct dplay_conf {
     char *playlist_search_dir;
     char *default_playlist;
     bool enable_default_playlist;
-    bool prefer_nogui;
+    bool prefer_tty;
+    bool prefer_tui;
+    bool prefer_gtk;
+    bool prefer_raylib;
 };
 
 struct playlist_conf {
@@ -164,12 +167,17 @@ struct dbus_player {
     pthread_mutex_t lock;
 };
 
-
+enum ui_mode {
+    UNSET = 0,
+    TTY,
+    TUI,
+    GTK,
+    RAYLIB
+};
 
 void sleep_ms(long ms);
 void shuffle(char **array1, struct song_conf **array2, size_t n);
 void shuffle_generic(char **array, size_t n);
-void usage(char **argv);
 char *sectomin(double seconds);
 void *playsong(void *args);
 int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list);

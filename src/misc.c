@@ -48,15 +48,6 @@ void shuffle(char **array1, struct song_conf **array2, size_t n)
     }
 }
 
-
-void usage(char **argv) {
-    #if defined(BUILD_GUI) && defined(BUILD_NOGUI)
-        printf("Usage: %s <music dirctory> [-n,--nogui] [-h,--help] [-c,--config <config file>]\n", argv[0]);
-    #else
-        printf("Usage: %s <music dirctory> [-h,--help] [-c,--config <config file>]\n", argv[0]);
-    #endif
-}
-
 char *sectomin(double seconds) {
     char buf[512] = {0};
     int min = (int) (seconds / 60);
