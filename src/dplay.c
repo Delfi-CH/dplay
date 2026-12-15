@@ -132,10 +132,8 @@ int main(int argc, char **argv) {
         if (conf->prefer_gtk) {
             set_mode = GTK;
         }
-        // why is this set to true???
         if (conf->prefer_tui) {
-            // dirty hack
-            set_mode = TTY;
+            set_mode = TUI;
         }
         if (conf->prefer_tty) {
             set_mode = TTY;
