@@ -484,11 +484,11 @@ int main(int argc, char **argv) {
 
     if (*run) {
         #if !defined _WIN32 && TARGET == T_MINGW
-            cmd_append(&cmd, "wine", "dplay.exe", "-n", "-c", "./example/dplay.conf");
+            cmd_append(&cmd, "wine", "dplay.exe", "--config", "./example/test.conf");
         #elif defined _WIN32
-            cmd_append(&cmd, "./dplay.exe", "-n", "-c", ".\\example\\dplay.conf");
+            cmd_append(&cmd, "./dplay.exe", "--config", ".\\example\\test.conf");
         #else
-            cmd_append(&cmd, "./dplay", "-c", "./example/dplay.conf");
+            cmd_append(&cmd, "./dplay", "--config", "./example/test.conf", "--tui");
         #endif
         if (!cmd_run(&cmd)) return 1;
     }

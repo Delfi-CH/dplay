@@ -14,6 +14,20 @@ char *get_sys_conf_dir(void) {
     return NULL;
 }
 
+char *get_sys_bin_dir(void) {
+    #ifdef DISABLE_SYS_CONF_DIR
+        return NULL;
+    #else
+
+        #if TARGET == T_LINUX
+            return "/usr/bin";
+        #else
+            return NULL;
+        #endif
+    #endif
+    return NULL;
+}
+
 char *get_sys_data_dir(void) {
     #ifdef DISABLE_SYS_CONF_DIR
         return NULL;
@@ -56,6 +70,24 @@ char *get_user_conf_dir(void) {
             #endif
             snprintf(buf2, 512, "%s/.dplay/conf", home);
             return strdup(buf2);
+        }
+    #endif
+}
+
+char *get_user_bin_dir(void) {
+    #if TARGET == T_MINGW || TARGET == T_WIN32
+        return get_appdata_path();
+    #else
+        char buf[512];
+        char buf2[512];
+        char *home = getenv("HOME");
+        if (home == NULL) return NULL;
+        snprintf(buf, 512, "%s/.local/bin", home);
+        if (dir_exists(buf)) { 
+            snprintf(buf2, 512, "%s/.local/bin", home);
+            return strdup(buf2);
+        } else {
+            return get_sys_bin_dir();
         }
     #endif
 }
@@ -135,7 +167,17 @@ struct dplay_conf *parse_conf(const char *conf_path) {
         }
         if (strncmp("lib_search_dir=", line, 15) == 0) {
             char *content = strstr(line, "=") + 1;
-            conf->lib_search_dir = strdup(content);
+            if (strncmp("DEFAULT", content, 7) == 0) {
+                char *bin_dir = get_user_bin_dir();
+                if (bin_dir == NULL) bin_dir = get_sys_bin_dir();
+                if (bin_dir == NULL) {
+                    printf("Error: no default binary directory available\n");
+                    exit(5);
+                }
+                conf->playlist_search_dir = bin_dir;
+            } else {
+                conf->lib_search_dir = strdup(content);
+            }
         }
         if (strncmp("enable_default_playlist=", line, 24) == 0) {
             char *content = strstr(line, "=") + 1;
