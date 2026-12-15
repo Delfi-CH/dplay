@@ -16,7 +16,7 @@ union {
     int (*main_tty)(struct playlist_conf *, struct song_meta_list *);
     int (*main_rl_gui)(char *music_folder);
     int (*main_gtk)(int argc, char **argv);
-    int (*main_tui)(char *music_folder);
+    int (*main_tui)(char *music_folder, struct playlist_conf *playlist);
     long long int (*win32func)(void); 
 } sym;
 
@@ -290,7 +290,7 @@ int main(int argc, char **argv) {
                     fprintf(stderr, "This platform has no support for modules!\n");
                     exit(42);
                 #endif
-                int rc = sym.main_tui(music_folder);
+                int rc = sym.main_tui(music_folder, playlist);
                 #if TARGET == T_LINUX
                     dlclose(tuiso);
                 #elif TARGET == T_MINGW || TARGET == T_WIN32 

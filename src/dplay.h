@@ -53,10 +53,11 @@
 #ifdef BUILD_TUI
 
 #include "../thirdparty/termbox2.h"
+#include <sys/ioctl.h>
 
 #endif
 
-#ifdef BUILD_TTY
+#if defined(BUILD_TTY) || defined(BUILD_TUI)
 
 // Readline
 #include <readline/readline.h>

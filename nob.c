@@ -135,7 +135,7 @@ bool link_gtk(char *cc, char *outfile) {
 bool link_tui(char *cc, char *outfile) {
     Cmd cmd = {0};
     cmd_append(&cmd, cc, "-shared");
-    cmd_append(&cmd, BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o", BUILDDIR"tui.o", BUILDDIR"termbox2.o");
+    cmd_append(&cmd, BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o", BUILDDIR"tui.o");
     #if defined(BUILD_DBUS) && TARGET == T_LINUX
         cmd_append(&cmd, BUILDDIR"dbus.o");
     #endif
@@ -146,7 +146,7 @@ bool link_tui(char *cc, char *outfile) {
     cmd_append(&cmd, "-o", outfile);
 
     #if TARGET == T_LINUX
-        cmd_append(&cmd, "-lpthread", "-lm");
+        cmd_append(&cmd, "-lpthread", "-lm", "-lreadline");
         #ifdef BUILD_MAGIC
             cmd_append(&cmd, "-lmagic");
         #endif
@@ -257,7 +257,6 @@ int main(int argc, char **argv) {
         delete_file(BUILDDIR"dbus.o");
         delete_file(BUILDDIR"raylib.o");
         delete_file(BUILDDIR"gtk.o");
-        delete_file(BUILDDIR"termbox2.o");
         delete_file(BUILDDIR);
         delete_file("dplay");
         delete_file("dplay.exe");
@@ -432,17 +431,8 @@ int main(int argc, char **argv) {
     #endif
 
     #ifdef BUILD_TUI
-        Flag_List tmp_cflags6 = {0};
-
-        for (int i = 0; i < cflags.count; ++i) {
-            flag_list_append(const char*, &tmp_cflags6, cflags.items[i]);
-        }
-        flag_list_append(const char *, &tmp_cflags6, "-x");
-        flag_list_append(const char *, &tmp_cflags6, "c");
-        flag_list_append(const char *, &tmp_cflags6, "-DTB_IMPL");
-        if (!build_file(THIRDPARTYDIR"termbox2.h", BUILDDIR"termbox2.o", *cc_command, &tmp_cflags6)) return 1;
         if (!build_file(SRCDIR"tui/main.c", BUILDDIR"tui.o", *cc_command, &tmp_cflags5)) return 1;
-#endif
+    #endif
 
     if (!procs_flush(&procs))
         return 1;
