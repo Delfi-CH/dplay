@@ -1,13 +1,11 @@
-#include <stdio.h>
-#include <string.h>
 #define FLAG_IMPLEMENTATION
 #include "../thirdparty/flag.h"
 
 #include "dplay.h"
 
-void usage(FILE *stream)
+void usage(char **argv, FILE *stream)
 {
-    fprintf(stream, "Usage: ./configure [OPTIONS] [--] [ARGS]\n");
+    fprintf(stream, "Usage: %s [OPTIONS] [--] [ARGS]\n", argv[0]);
     fprintf(stream, "OPTIONS:\n");
     flag_print_options(stream);
 }
@@ -81,18 +79,30 @@ int main(int argc, char **argv) {
     char *conf_path = malloc(sizeof(char) * 8192);
     snprintf(conf_path, 8192, "%s/dplay.conf", get_user_conf_dir());
     flag_str_var(&conf_path, "-config", conf_path, "Use this configuration file");
+    bool *edit_conf = flag_bool("-edit-config", false, "Open configuration file in a text editor");
     char **custom_dir = flag_str("-dir", NULL, "Use this path for playing music files");
 
     if (!flag_parse(argc, argv))
     {
-        usage(stderr);
+        usage(argv, stderr);
         flag_print_error(stderr);
         exit(1);
     }
 
     if (*help)
     {
-        usage(stdout);
+        usage(argv, stdout);
+        exit(0);
+    }
+
+    if (*edit_conf) {
+        char *prefered_editor = getenv("EDITOR");
+        if (prefered_editor == NULL) {
+            fprintf(stderr, "Could not open editor: $EDITOR is not set!\n");
+            exit(10);
+        }
+        char *args[] = {prefered_editor, conf_path, NULL };
+        execvp(prefered_editor, args);
         exit(0);
     }
 
