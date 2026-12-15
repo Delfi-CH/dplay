@@ -11,3 +11,4 @@ bundle.old
 src/config.h
 !*.conf
 !*.c
+lib*.dll

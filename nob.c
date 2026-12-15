@@ -208,6 +208,10 @@ int main(int argc, char **argv) {
         delete_file("dplay-raylib.so");
         delete_file("dplay-tty.dll");
         delete_file("dplay-raylib.dll");
+        delete_file("libpdcurses.dll");
+        delete_file("libreadline8.dll");
+        delete_file("libssp-0.dll");
+        delete_file("libwinpthread-1.dll");
         return 0;
     }
 
@@ -361,6 +365,14 @@ int main(int argc, char **argv) {
             if (!link_tty(*cc_command, "dplay-tty.so")) return 1;
         #endif
     #endif
+
+    #if TARGET == T_MINGW
+        if (!copy_file("/usr/x86_64-w64-mingw32/bin/libwinpthread-1.dll", "libwinpthread-1.dll")) return 1;
+        if (!copy_file("/usr/x86_64-w64-mingw32/bin/libreadline8.dll", "libreadline8.dll")) return 1;
+        if (!copy_file("/usr/x86_64-w64-mingw32/bin/libssp-0.dll", "libssp-0.dll")) return 1;
+        if (!copy_file("/usr/x86_64-w64-mingw32/bin/libpdcurses.dll", "libpdcurses.dll")) return 1;
+    #endif
+
     if (*run) {
         #if !defined _WIN32 && TARGET == T_MINGW
             cmd_append(&cmd, "wine", "dplay.exe", "-n", "-c", "./example/dplay.conf");
