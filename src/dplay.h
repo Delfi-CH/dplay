@@ -118,6 +118,7 @@ struct dplay_conf {
     bool prefer_tui;
     bool prefer_gtk;
     bool prefer_raylib;
+    char *lib_search_dir;
 };
 
 struct playlist_conf {

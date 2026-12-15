@@ -307,6 +307,10 @@ int main(int argc, char **argv) {
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd, "install", "-Dm","644","dplay-raylib.so", temp_sprintf("%s/.local/bin/dplay-raylib.so", home));
                     if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd, "install", "-Dm","644","dplay-tty.so", temp_sprintf("%s/.local/bin/dplay-gtk.so", home));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd, "install", "-Dm","644","dplay-tui.so", temp_sprintf("%s/.local/bin/dplay-tui.so", home));
+                    if (!cmd_run(&cmd)) return 1;
                 } else {
                     nob_log(NOB_WARNING, "%s/.local/bin doesnt exist! Assuming %s/.config and %s/.local/share wont exist either! Installing %s globally...", home, home, home, exename);
                     Cmd cmd = {0};
@@ -319,6 +323,10 @@ int main(int argc, char **argv) {
                     cmd_append(&cmd,"sudo", "install", "-Dm","644","dplay-tty.so", temp_sprintf("%s%s%s%s", *destdir, *prefix, *bindir, "dplay-tty.so"));
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd,"sudo", "install", "-Dm","644","dplay-raylib.so", temp_sprintf("%s%s%s%s", *destdir, *prefix, *bindir, "dplay-raylib.so"));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd,"sudo", "install", "-Dm","644","dplay-gtk.so", temp_sprintf("%s%s%s%s", *destdir, *prefix, *bindir, "dplay-gtk.so"));
+                    if (!cmd_run(&cmd)) return 1;
+                    cmd_append(&cmd,"sudo", "install", "-Dm","644","dplay-tui.so", temp_sprintf("%s%s%s%s", *destdir, *prefix, *bindir, "dplay-tui.so"));
                     if (!cmd_run(&cmd)) return 1;
                 }
             #endif

@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 #define FLAG_IMPLEMENTATION
 #include "../thirdparty/flag.h"
@@ -150,6 +151,8 @@ int main(int argc, char **argv) {
         }
     }
 
+    char shared_name[8192] = {0};
+
     switch (set_mode) {
         case UNSET: {
             fprintf(stderr, "Error: could not set a mode!\n");
@@ -157,27 +160,29 @@ int main(int argc, char **argv) {
         }
         case TTY: {
             #ifdef BUILD_TTY
+                snprintf(shared_name, 8192, "%s/dplay-tty.so", conf->lib_search_dir);
                 printf("Using config file: %s\n", conf_path);
                 #if TARGET == T_LINUX
-                    void *ttyso = dlopen("./dplay-tty.so", RTLD_NOW);
+                    void *ttyso = dlopen(shared_name, RTLD_NOW);
                     if (ttyso == NULL) {
-                        fprintf(stderr, "Error: failed to open 'dplay-tty.so': %s\n", dlerror());
+                        fprintf(stderr, "Error: failed to open '%s': %s\n", shared_name, dlerror());
                         exit(2);
                     }
                     sym.obj = dlsym(ttyso, "main_nogui");
                     if (sym.obj == NULL) {
-                        fprintf(stderr, "Error: failed to find main_nogui in 'dplay-tty.so': %s\n", dlerror());
+                        fprintf(stderr, "Error: failed to find main_nogui in '%s': %s\n", shared_name, dlerror());
                         exit(2);
                     }
                 #elif TARGET == T_MINGW || TARGET == T_WIN32 
-                    void *ttydll = LoadLibraryA("./dplay-tty.dll");
+                    snprintf(shared_name, 8192, "%s/dplay-tty.dll", conf->lib_search_dir);
+                    void *ttydll = LoadLibraryA(shared_name);
                     if (ttydll == NULL) {
-                        fprintf(stderr, "Error: failed to open 'dplay-tty.dll'\n");
+                        fprintf(stderr, "Error: failed to open '%s'\n", shared_name);
                         exit(2);
                     }
                     sym.win32func = GetProcAddress(ttydll, "main_nogui");
                     if (sym.obj == NULL) {
-                        fprintf(stderr, "Error: failed to find main_nogui in 'dplay-tty.so'\n");
+                        fprintf(stderr, "Error: failed to find main_nogui in '%s'\n", shared_name);
                         exit(2);
                     }
                 #else 
@@ -265,25 +270,27 @@ int main(int argc, char **argv) {
         case TUI: {
             #ifdef BUILD_TUI
                 #if TARGET == T_LINUX
-                    void *tuiso = dlopen("./dplay-tui.so", RTLD_NOW);
+                    snprintf(shared_name, 8192, "%s/dplay-tui.so", conf->lib_search_dir);
+                    void *tuiso = dlopen(shared_name, RTLD_NOW);
                     if (tuiso == NULL) {
-                        fprintf(stderr, "Error: failed to open 'dplay-tui.so': %s\n", dlerror());
+                        fprintf(stderr, "Error: failed to open '%s': %s\n", shared_name, dlerror());
                         exit(2);
                     }
                     sym.obj = dlsym(tuiso, "main_nogui_tui");
                     if (sym.obj == NULL) {
-                        fprintf(stderr, "Error: failed to find main_nogui_tui in 'dplay-tui.so': %s\n", dlerror());
+                        fprintf(stderr, "Error: failed to find main_nogui_tui in '%s': %s\n",shared_name, dlerror());
                         exit(2);
                     }
                 #elif TARGET == T_MINGW || TARGET == T_WIN32 
-                    void *tuidll = LoadLibraryA("./dplay-tui.dll");
+                    snprintf(shared_name, 8192, "%s/dplay-tui.dll", conf->lib_search_dir);
+                    void *tuidll = LoadLibraryA(shared_name);
                     if (tuidll == NULL) {
-                        fprintf(stderr, "Error: failed to open 'dplay-tui.dll'\n");
+                        fprintf(stderr, "Error: failed to open '%s'\n", shared_name);
                         exit(2);
                     }
                     sym.win32func = GetProcAddress(tuidll, "main_nogui_tui");
                     if (sym.obj == NULL) {
-                        fprintf(stderr, "Error: failed to find main_nogui_tui in 'dplay-tui.dll'\n");
+                        fprintf(stderr, "Error: failed to find main_nogui_tui in '%s'\n", shared_name);
                         exit(2);
                     }
                 #else 
@@ -309,25 +316,27 @@ int main(int argc, char **argv) {
         case GTK: {
             #ifdef BUILD_GTK
                 #if TARGET == T_LINUX
-                void *gtkso = dlopen("./dplay-gtk.so", RTLD_NOW);
+                snprintf(shared_name, 8192, "%s/dplay-gtk.so", conf->lib_search_dir);
+                void *gtkso = dlopen(shared_name, RTLD_NOW);
                 if (gtkso == NULL) {
-                    fprintf(stderr, "Error: failed to open 'dplay-gtk.so': %s\n", dlerror());
+                    fprintf(stderr, "Error: failed to open '%s': %s\n",shared_name, dlerror());
                     exit(2);
                 }
                 sym.obj = dlsym(gtkso, "main_gtk");
                 if (sym.obj == NULL) {
-                    fprintf(stderr, "Error: failed to find main_gtk in 'dplay-gtk.so': %s\n", dlerror());
+                    fprintf(stderr, "Error: failed to find main_gtk in '%s': %s\n",shared_name, dlerror());
                     exit(2);
                 }
             #elif TARGET == T_MINGW || TARGET == T_WIN32 
-                void *rlmoddll = LoadLibraryA("./dplay-raylib.dll");
+                snprintf(shared_name, 8192, "%s/dplay-gtk.dll", conf->lib_search_dir);
+                void *rlmoddll = LoadLibraryA(shared_name);
                 if (rlmoddll == NULL) {
-                    fprintf(stderr, "Error: failed to open 'dplay-raylib.dll'\n");
+                    fprintf(stderr, "Error: failed to open '%s'\n", shared_name);
                     exit(2);
                 }
-                sym.win32func = GetProcAddress(rlmoddll, "main_gui");
+                sym.win32func = GetProcAddress(rlmoddll, "main_gtk");
                 if (sym.obj == NULL) {
-                    fprintf(stderr, "Error: failed to find main_nogui in 'dplay-raylib.so'\n");
+                    fprintf(stderr, "Error: failed to find main_nogui in '%s'\n", shared_name);
                     exit(2);
                 }
             #else 
@@ -357,25 +366,27 @@ int main(int argc, char **argv) {
         case RAYLIB: {
             #ifdef BUILD_RAYLIB
             #if TARGET == T_LINUX
-                void *raylibso = dlopen("./dplay-raylib.so", RTLD_NOW);
+                snprintf(shared_name, 8192, "%s/dplay-raylib.so", conf->lib_search_dir);
+                void *raylibso = dlopen(shared_name, RTLD_NOW);
                 if (raylibso == NULL) {
-                    fprintf(stderr, "Error: failed to open 'dplay-raylib.so': %s\n", dlerror());
+                    fprintf(stderr, "Error: failed to open '%s': %s\n",shared_name, dlerror());
                     exit(2);
                 }
                 sym.obj = dlsym(raylibso, "main_gui");
                 if (sym.obj == NULL) {
-                    fprintf(stderr, "Error: failed to find main_gui in 'dplay-tty.so': %s\n", dlerror());
+                    fprintf(stderr, "Error: failed to find main_gui in '%s': %s\n",shared_name, dlerror());
                     exit(2);
                 }
             #elif TARGET == T_MINGW || TARGET == T_WIN32 
-                void *rlmoddll = LoadLibraryA("./dplay-raylib.dll");
+                snprintf(shared_name, 8192, "%s/dplay-raylib.dll", conf->lib_search_dir);
+                void *rlmoddll = LoadLibraryA(shared_name);
                 if (rlmoddll == NULL) {
-                    fprintf(stderr, "Error: failed to open 'dplay-raylib.dll'\n");
+                    fprintf(stderr, "Error: failed to open '%s'\n", shared_name);
                     exit(2);
                 }
                 sym.win32func = GetProcAddress(rlmoddll, "main_gui");
                 if (sym.obj == NULL) {
-                    fprintf(stderr, "Error: failed to find main_nogui in 'dplay-raylib.so'\n");
+                    fprintf(stderr, "Error: failed to find main_nogui in '%s'\n", shared_name);
                     exit(2);
                 }
             #else 

@@ -133,6 +133,10 @@ struct dplay_conf *parse_conf(const char *conf_path) {
             char *content = strstr(line, "=") + 1;
             conf->default_playlist = strdup(content);
         }
+        if (strncmp("lib_search_dir=", line, 15) == 0) {
+            char *content = strstr(line, "=") + 1;
+            conf->lib_search_dir = strdup(content);
+        }
         if (strncmp("enable_default_playlist=", line, 24) == 0) {
             char *content = strstr(line, "=") + 1;
             conf->enable_default_playlist = strncmp("true", content, 4) == 0 ? true : false;
