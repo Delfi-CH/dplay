@@ -84,7 +84,9 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
                             dp.position = 0;
                             dp.length_us = sd.duration * 1000000; // convert to us
                             dp.playback_status = "Playing";
-                            dbus_emit_metadata(dbus->bus);
+                            #ifdef BUILD_DBUS
+                                dbus_emit_metadata(dbus->bus);
+                            #endif
                         }
                     } else {
                         printf("Now playing: %s, Duration (%s), Song %d/%d\n", songnname, sectomin(sd.duration), nogui_index + 1, list->count);
@@ -95,7 +97,9 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
                             dp.position = 0;
                             dp.length_us = sd.duration * 1000000; // convert to us
                             dp.playback_status = "Playing";
-                            dbus_emit_metadata(dbus->bus);
+                            #ifdef BUILD_DBUS
+                                dbus_emit_metadata(dbus->bus);
+                            #endif
                         }
                     }
                 pthread_mutex_unlock(&sd.lock);
@@ -146,7 +150,9 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
                         pthread_mutex_unlock(&sd.lock);
                         if (dbus != NULL) {
                             dp.playback_status = sd.paused ? "Paused" : "Playing";
-                            dbus_emit_status(dbus->bus);
+                            #ifdef BUILD_DBUS
+                                dbus_emit_status(dbus->bus);
+                            #endif
                         }
                     } else if (strcmp("n", input) == 0 || strcmp("next", input) == 0) {
                         free(input);

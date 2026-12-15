@@ -1,5 +1,11 @@
 #include "dplay.h"
 
+extern struct song_data sd;
+extern pthread_t thread;
+extern int nogui_index;
+extern bool nogui_play_next;
+
+#ifdef BUILD_DBUS
 struct dbus_player dp = {.can_quit = 1,
                          .can_raise = 0,
                          .has_track_list = 0,
@@ -22,12 +28,6 @@ struct dbus_player dp = {.can_quit = 1,
                          .length_us = 0,
                         };
 
-extern struct song_data sd;
-extern pthread_t thread;
-extern int nogui_index;
-extern bool nogui_play_next;
-
-#ifdef BUILD_DBUS
 void dbus_emit_status(sd_bus *bus) {
   sd_bus_emit_properties_changed(bus, MPRIS_PATH, MPRIS_PLAYER,
                                  "PlaybackStatus", NULL);
@@ -185,44 +185,36 @@ static const sd_bus_vtable player_vtable[] = {
     SD_BUS_PROPERTY("CanControl", "b", NULL, DBUS_OFFSET(can_control),
                     SD_BUS_VTABLE_PROPERTY_CONST),
     SD_BUS_VTABLE_END};
+
+  struct dbus_data *dbus_init() {
+    struct dbus_data *busdata = calloc(1, sizeof(struct dbus_data));
+    assert(busdata != NULL);
+    sd_bus *bus = NULL;
+    sd_bus_slot *s_root = NULL;
+    sd_bus_slot *s_player = NULL;
+    int rc = 0;
+    rc = sd_bus_open_user(&bus);
+    assert(rc == 0);
+
+    rc = sd_bus_add_object_vtable(bus, &s_root, MPRIS_PATH, MPRIS_ROOT,
+                                  root_vtable, &dp);
+    assert(rc == 0);
+    rc = sd_bus_add_object_vtable(bus, &s_root, MPRIS_PATH, MPRIS_PLAYER,
+                                  player_vtable, &dp);
+    assert(rc == 0);
+
+    rc = sd_bus_request_name(bus, MPRIS_PLAYER_NAME, 0);
+    assert(rc >= 0);
+    busdata->bus = bus;
+    busdata->s_root = s_root;
+    busdata->s_player = s_player;
+    return busdata;
+  }
+
+  void dbus_deinit(struct dbus_data *busdata) {
+    sd_bus_slot_unref(busdata->s_player);
+    sd_bus_slot_unref(busdata->s_root);
+    sd_bus_unref(busdata->bus);
+    free(busdata);
+  }
 #endif
-
-struct dbus_data *dbus_init() {
-#ifdef BUILD_DBUS
-  struct dbus_data *busdata = calloc(1, sizeof(struct dbus_data));
-  assert(busdata != NULL);
-  sd_bus *bus = NULL;
-  sd_bus_slot *s_root = NULL;
-  sd_bus_slot *s_player = NULL;
-  int rc = 0;
-  rc = sd_bus_open_user(&bus);
-  assert(rc == 0);
-
-  rc = sd_bus_add_object_vtable(bus, &s_root, MPRIS_PATH, MPRIS_ROOT,
-                                root_vtable, &dp);
-  assert(rc == 0);
-  rc = sd_bus_add_object_vtable(bus, &s_root, MPRIS_PATH, MPRIS_PLAYER,
-                                player_vtable, &dp);
-  assert(rc == 0);
-
-  rc = sd_bus_request_name(bus, MPRIS_PLAYER_NAME, 0);
-  assert(rc >= 0);
-  busdata->bus = bus;
-  busdata->s_root = s_root;
-  busdata->s_player = s_player;
-  return busdata;
-#else
-  return NULL;
-#endif
-}
-
-void dbus_deinit(struct dbus_data *busdata) {
-#ifdef BUILD_DBUS
-  sd_bus_slot_unref(busdata->s_player);
-  sd_bus_slot_unref(busdata->s_root);
-  sd_bus_unref(busdata->bus);
-  free(busdata);
-#else
-  return;
-#endif
-}

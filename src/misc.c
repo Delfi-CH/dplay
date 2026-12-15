@@ -121,3 +121,36 @@ bool file_is_audio_file(const char *filename) {
         return false;
     #endif
 }
+
+#ifndef BUILD_DBUS
+struct dbus_player dp = {.can_quit = 1,
+                         .can_raise = 0,
+                         .has_track_list = 0,
+                         .track_id = 0,
+                         .identity = "dplay",
+                         .playback_status = "Stopped",
+                         .rate = 1.0f,
+                         .min_rate = 1.0f,
+                         .max_rate = 1.0f,
+                         .volume = 1.0f,
+                         .position = 0,
+                         .can_go_next = 1,
+                         .can_go_previous = 1,
+                         .can_play = 1,
+                         .can_pause = 1,
+                         .can_seek = 0,
+                         .can_control = 1,
+                         .title = "Unknown",
+                         .artist = "Unknown",
+                         .length_us = 0,
+                        };
+
+struct dbus_data *dbus_init() {
+  return NULL;
+}
+
+void dbus_deinit(struct dbus_data *busdata) {
+    free(busdata);
+    return;
+}
+#endif
