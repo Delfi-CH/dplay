@@ -11,11 +11,12 @@ void usage(FILE *stream)
     flag_print_options(stream);
 }
 
-
 union {
     void *obj;
     int (*main_tty)(struct playlist_conf *, struct song_meta_list *);
     int (*main_rl_gui)(char *music_folder);
+    int (*main_gtk)(int argc, char **argv);
+    int (*main_tui)(char *music_folder);
     long long int (*win32func)(void); 
 } sym;
 
@@ -263,12 +264,42 @@ int main(int argc, char **argv) {
         }
         case TUI: {
             #ifdef BUILD_TUI
-                /*
-                void *tuiso = dlopen("./dplay-tui.so", RTLD_NOW);
-                assert(tuiso != NULL);
-                */
-                printf("TODO: implement tui support\n");
-                exit(69);
+                #if TARGET == T_LINUX
+                    void *tuiso = dlopen("./dplay-tui.so", RTLD_NOW);
+                    if (tuiso == NULL) {
+                        fprintf(stderr, "Error: failed to open 'dplay-tui.so': %s\n", dlerror());
+                        exit(2);
+                    }
+                    sym.obj = dlsym(tuiso, "main_nogui_tui");
+                    if (sym.obj == NULL) {
+                        fprintf(stderr, "Error: failed to find main_nogui_tui in 'dplay-tui.so': %s\n", dlerror());
+                        exit(2);
+                    }
+                #elif TARGET == T_MINGW || TARGET == T_WIN32 
+                    void *tuidll = LoadLibraryA("./dplay-tui.dll");
+                    if (tuidll == NULL) {
+                        fprintf(stderr, "Error: failed to open 'dplay-tui.dll'\n");
+                        exit(2);
+                    }
+                    sym.win32func = GetProcAddress(tuidll, "main_nogui_tui");
+                    if (sym.obj == NULL) {
+                        fprintf(stderr, "Error: failed to find main_nogui_tui in 'dplay-tui.dll'\n");
+                        exit(2);
+                    }
+                #else 
+                    fprintf(stderr, "This platform has no support for modules!\n");
+                    exit(42);
+                #endif
+                int rc = sym.main_tui(music_folder);
+                #if TARGET == T_LINUX
+                    dlclose(tuiso);
+                #elif TARGET == T_MINGW || TARGET == T_WIN32 
+                    FreeLibrary(tuidll);
+                #else 
+                    fprintf(stderr, "This platform has no support for modules!\n");
+                    exit(42);
+                #endif
+                return rc;
             #else
                 printf("This program was built without tui support!\n");
                 exit(2);
@@ -277,12 +308,46 @@ int main(int argc, char **argv) {
         }
         case GTK: {
             #ifdef BUILD_GTK
-                /*
+                #if TARGET == T_LINUX
                 void *gtkso = dlopen("./dplay-gtk.so", RTLD_NOW);
-                assert(gtkso != NULL);
-                */
-                printf("TODO: implement gtk support\n");
-                exit(69);
+                if (gtkso == NULL) {
+                    fprintf(stderr, "Error: failed to open 'dplay-gtk.so': %s\n", dlerror());
+                    exit(2);
+                }
+                sym.obj = dlsym(gtkso, "main_gtk");
+                if (sym.obj == NULL) {
+                    fprintf(stderr, "Error: failed to find main_gtk in 'dplay-gtk.so': %s\n", dlerror());
+                    exit(2);
+                }
+            #elif TARGET == T_MINGW || TARGET == T_WIN32 
+                void *rlmoddll = LoadLibraryA("./dplay-raylib.dll");
+                if (rlmoddll == NULL) {
+                    fprintf(stderr, "Error: failed to open 'dplay-raylib.dll'\n");
+                    exit(2);
+                }
+                sym.win32func = GetProcAddress(rlmoddll, "main_gui");
+                if (sym.obj == NULL) {
+                    fprintf(stderr, "Error: failed to find main_nogui in 'dplay-raylib.so'\n");
+                    exit(2);
+                }
+            #else 
+                fprintf(stderr, "This platform has no support for modules!\n");
+                exit(42);
+            #endif
+            char **args = malloc(sizeof(char *) *1);
+            assert(args != NULL);
+            args[0] = "./dplay-gtk.so";
+            //args[1] = music_folder;
+            int rc = sym.main_gtk(1, args);
+            #if TARGET == T_LINUX
+                dlclose(gtkso);
+            #elif TARGET == T_MINGW || TARGET == T_WIN32 
+                FreeLibrary(rlmoddll);
+            #else 
+                fprintf(stderr, "This platform has no support for modules!\n");
+                exit(42);
+            #endif
+            return rc;
             #else
                 printf("This program was built without gtk support!\n");
                 exit(2);

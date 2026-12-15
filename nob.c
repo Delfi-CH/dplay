@@ -99,13 +99,68 @@ bool link_raylib(char *cc, char *outfile) {
 }
 
 bool link_gtk(char *cc, char *outfile) {
-    nob_log(NOB_ERROR, "link_gtk: Not yet implemted!");
-    return true;
+    Cmd cmd = {0};
+    cmd_append(&cmd, cc, "-shared");
+    cmd_append(&cmd, BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o", BUILDDIR"gtk.o");
+    #if defined(BUILD_DBUS) && TARGET == T_LINUX
+        cmd_append(&cmd, BUILDDIR"dbus.o");
+    #endif
+    #if TARGET == T_MINGW || TARGET == T_WIN32
+        cmd_append(&cmd, BUILDDIR"win32.o");
+    #endif
+
+    cmd_append(&cmd, "-o", outfile);
+
+    #if TARGET == T_LINUX
+        cmd_append(&cmd, "-lpthread", "-lm");
+        #ifdef BUILD_GTK
+            cmd_append(&cmd, "-lgtk-4", "-lpangocairo-1.0", "-lpango-1.0", "-lharfbuzz", "-lgdk_pixbuf-2.0", "-lcairo-gobject", "-lcairo", "-lvulkan", "-lgraphene-1.0", "-lgio-2.0", "-lgobject-2.0", "-lglib-2.0");
+        #endif
+        #ifdef BUILD_MAGIC
+            cmd_append(&cmd, "-lmagic");
+        #endif
+        #ifdef BUILD_DBUS
+            cmd_append(&cmd, "-lsystemd");
+        #endif 
+    #elif TARGET == T_MINGW
+        nob_log(NOB_ERROR, "link_gtk: Not yet implemted for mingw!");
+        return true;
+    #elif TARGET == T_WIN32
+        NOB_TODO("Implement msvc");
+    #endif
+
+    return cmd_run(&cmd);
 }
 
 bool link_tui(char *cc, char *outfile) {
-    nob_log(NOB_ERROR, "link_tui: Not yet implemted!");
-    return true;
+    Cmd cmd = {0};
+    cmd_append(&cmd, cc, "-shared");
+    cmd_append(&cmd, BUILDDIR"misc.o", BUILDDIR"play.o", BUILDDIR"miniaudio.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o", BUILDDIR"tui.o", BUILDDIR"termbox2.o");
+    #if defined(BUILD_DBUS) && TARGET == T_LINUX
+        cmd_append(&cmd, BUILDDIR"dbus.o");
+    #endif
+    #if TARGET == T_MINGW || TARGET == T_WIN32
+        cmd_append(&cmd, BUILDDIR"win32.o");
+    #endif
+
+    cmd_append(&cmd, "-o", outfile);
+
+    #if TARGET == T_LINUX
+        cmd_append(&cmd, "-lpthread", "-lm");
+        #ifdef BUILD_MAGIC
+            cmd_append(&cmd, "-lmagic");
+        #endif
+        #ifdef BUILD_DBUS
+            cmd_append(&cmd, "-lsystemd");
+        #endif 
+    #elif TARGET == T_MINGW
+        nob_log(NOB_ERROR, "link_tui: Not yet implemted for mingw!");
+        return true;
+    #elif TARGET == T_WIN32
+        NOB_TODO("Implement msvc");
+    #endif
+
+    return cmd_run(&cmd);
 }
 
 bool link_tty(char *cc, char *outfile) {
@@ -201,13 +256,17 @@ int main(int argc, char **argv) {
         delete_file(BUILDDIR"dirtraverse.o");
         delete_file(BUILDDIR"dbus.o");
         delete_file(BUILDDIR"raylib.o");
+        delete_file(BUILDDIR"gtk.o");
+        delete_file(BUILDDIR"termbox2.o");
         delete_file(BUILDDIR);
         delete_file("dplay");
         delete_file("dplay.exe");
         delete_file("dplay-tty.so");
         delete_file("dplay-raylib.so");
+        delete_file("dplay-gtk.so");
         delete_file("dplay-tty.dll");
         delete_file("dplay-raylib.dll");
+        delete_file("dplay-gtk.dll");
         delete_file("libpdcurses.dll");
         delete_file("libreadline8.dll");
         delete_file("libssp-0.dll");
@@ -332,6 +391,58 @@ int main(int argc, char **argv) {
     #ifdef BUILD_TTY
         if (!build_file(SRCDIR"tty/main.c", BUILDDIR"tty.o", *cc_command, &cflags)) return 1;
     #endif
+
+    #ifdef BUILD_GTK
+        #if TARGET == T_LINUX
+
+        /*
+            
+        */
+
+        Flag_List tmp_cflags5 = {0};
+        for (int i = 0; i < cflags.count; ++i) {
+            flag_list_append(const char*, &tmp_cflags5, cflags.items[i]);
+        }
+        flag_list_append(const char *, &tmp_cflags5 , "-I/usr/include/gtk-4.0"); 
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/pango-1.0");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/fribidi");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/harfbuzz");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/gdk-pixbuf-2.0");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/glycin-2");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/cairo");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/freetype2");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/libpng16");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/pixman-1");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/graphene-1.0");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/lib/graphene-1.0/include");
+        flag_list_append(const char *, &tmp_cflags5, "-mfpmath=sse");
+        flag_list_append(const char *, &tmp_cflags5, "-msse");
+        flag_list_append(const char *, &tmp_cflags5, "-msse2");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/glib-2.0");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/lib/glib-2.0/include");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/libmount");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/sysprof-6");
+        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/blkid");
+        flag_list_append(const char *, &tmp_cflags5, "-Wno-unused-parameter");
+        if (!build_file(SRCDIR"gui/gtk/main.c", BUILDDIR"gtk.o", *cc_command, &tmp_cflags5)) return 1;
+        #else
+
+        #endif
+
+    #endif
+
+    #ifdef BUILD_TUI
+        Flag_List tmp_cflags6 = {0};
+
+        for (int i = 0; i < cflags.count; ++i) {
+            flag_list_append(const char*, &tmp_cflags6, cflags.items[i]);
+        }
+        flag_list_append(const char *, &tmp_cflags6, "-x");
+        flag_list_append(const char *, &tmp_cflags6, "c");
+        flag_list_append(const char *, &tmp_cflags6, "-DTB_IMPL");
+        if (!build_file(THIRDPARTYDIR"termbox2.h", BUILDDIR"termbox2.o", *cc_command, &tmp_cflags6)) return 1;
+        if (!build_file(SRCDIR"tui/main.c", BUILDDIR"tui.o", *cc_command, &tmp_cflags5)) return 1;
+#endif
 
     if (!procs_flush(&procs))
         return 1;

@@ -50,6 +50,12 @@
 
 #endif
 
+#ifdef BUILD_TUI
+
+#include "../thirdparty/termbox2.h"
+
+#endif
+
 #ifdef BUILD_TTY
 
 // Readline
