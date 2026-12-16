@@ -74,6 +74,10 @@ bool dir_exists(const char *dir) {
     }
 }
 
+#ifdef TEMP_DISABLE_MAGIC
+#undef BUILD_MAGIC
+#endif
+
 bool file_is_audio_file(const char *filename) {
     #ifndef BUILD_MAGIC
         char *s = strdup(filename);

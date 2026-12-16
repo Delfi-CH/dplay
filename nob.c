@@ -41,14 +41,11 @@ bool build_file(char *infile, char *outfile, char *cc, Flag_List *cflags) {
 bool link_main(char *cc, char *outfile) {
     Cmd cmd = {0};
     cmd_append(&cmd, cc);
-    cmd_append(&cmd, BUILDDIR"dplay.o", BUILDDIR"misc.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o");
+    cmd_append(&cmd, BUILDDIR"dplay.o", BUILDDIR"misc_nomagic.o", BUILDDIR"date.o", BUILDDIR"conf.o", BUILDDIR"dirtraverse.o");
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
     #endif
     cmd_append(&cmd, "-o", outfile);
-    #ifdef BUILD_MAGIC
-        cmd_append(&cmd, "-lmagic");
-    #endif
      #ifdef BUILD_TTY
         cmd_append(&cmd, "-lreadline");
     #endif
@@ -247,6 +244,7 @@ int main(int argc, char **argv) {
         delete_file(BUILDDIR"dplay.o");
         delete_file(BUILDDIR"miniaudio.o");
         delete_file(BUILDDIR"misc.o");
+        delete_file(BUILDDIR"misc_nomagic.o");
         delete_file(BUILDDIR"tty.o");
         delete_file(BUILDDIR"play.o");
         delete_file(BUILDDIR"tinyfiledialogs.o");
@@ -263,9 +261,11 @@ int main(int argc, char **argv) {
         delete_file("dplay-tty.so");
         delete_file("dplay-raylib.so");
         delete_file("dplay-gtk.so");
+        delete_file("dplay-tui.so");
         delete_file("dplay-tty.dll");
         delete_file("dplay-raylib.dll");
         delete_file("dplay-gtk.dll");
+        delete_file("dplay-tui.dll");
         delete_file("libpdcurses.dll");
         delete_file("libreadline8.dll");
         delete_file("libssp-0.dll");
@@ -307,7 +307,7 @@ int main(int argc, char **argv) {
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd, "install", "-Dm","644","dplay-raylib.so", temp_sprintf("%s/.local/bin/dplay-raylib.so", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd, "install", "-Dm","644","dplay-tty.so", temp_sprintf("%s/.local/bin/dplay-gtk.so", home));
+                    cmd_append(&cmd, "install", "-Dm","644","dplay-gtk.so", temp_sprintf("%s/.local/bin/dplay-gtk.so", home));
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd, "install", "-Dm","644","dplay-tui.so", temp_sprintf("%s/.local/bin/dplay-tui.so", home));
                     if (!cmd_run(&cmd)) return 1;
@@ -343,7 +343,13 @@ int main(int argc, char **argv) {
        cmd_append(&cmd, "./bundle");
        if(!cmd_run(&cmd)) return 1;
     #endif
+    Flag_List tmp_cflags7 = {0};
 
+    for (int i = 0; i < cflags.count; ++i) {
+        flag_list_append(const char*, &tmp_cflags7, cflags.items[i]);
+    }
+    flag_list_append(const char *, &tmp_cflags7, "-DTEMP_DISABLE_MAGIC");
+    if (!build_file(SRCDIR"misc.c", BUILDDIR"misc_nomagic.o", *cc_command, &tmp_cflags7)) return 1;
     if (!build_file(SRCDIR"misc.c", BUILDDIR"misc.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"play.c", BUILDDIR"play.o", *cc_command, &cflags)) return 1;
     if (!build_file(SRCDIR"dplay.c", BUILDDIR"dplay.o", *cc_command, &cflags)) return 1;

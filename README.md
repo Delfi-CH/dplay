@@ -36,21 +36,30 @@ cc nob.c -o nob
 
 - gcc/clang
 - libc (libc, libm, lpthread)
-- Xorg (libX11, libxcb, libXau, libXdmcp)
-- ncurses (libncursesw)
-- file (libmagic)
+
+##### Optional (depending on interface backend)
+
+- magic (libmagic)
 - xz (liblzma)
 - zlib (libz)
 - bzip2 (libbz2)
-- readline (libreadline)
+- zstd (libzstd)
 - systemd (sdbus)
+- XOrg (libX11, libxcb, libXau, libXdmcp)
+- ncurses (libncursesw)
+- readline (libreadline)
+- gtk (libgkr)
 
 #### Windows (mingw)
 
 - mingw-gcc
 - mingw-winpthread (libssp, libwinpthread)
-- ncurses (libpdcurses)
-- readline (libreadline8)
+
+##### Optional (depending on interface backend)
+
+- ncurses (libncursesw)
+- readline (libreadline)
+- gtk (libgkr)
 
 #### Windows (msvc)
 
