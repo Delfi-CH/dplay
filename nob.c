@@ -1,6 +1,8 @@
 #include <assert.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #define FLAG_IMPLEMENTATION
 #include "thirdparty/flag.h"
 #define NOB_IMPLEMENTATION
@@ -285,6 +287,7 @@ int main(int argc, char **argv) {
         delete_file(BUILDDIR"dbus.o");
         delete_file(BUILDDIR"raylib.o");
         delete_file(BUILDDIR"gtk.o");
+        delete_file(BUILDDIR"tui.o");
         delete_file(BUILDDIR);
         delete_file("dplay");
         delete_file("dplay.exe");
@@ -393,10 +396,25 @@ int main(int argc, char **argv) {
             break;  
         };
         case GCC_FEDORA_X64: {
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-fedora-x64");
+            cmd_run(&docker_cmd);
+            if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out/gcc-fedora-x64")) return 1;
             cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-fedora-x64:latest", "-f", "./build-docker/Dockerfile.GCC_FEDORA_X64", ".");
             if (!cmd_run(&docker_cmd)) return 1; 
             cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-fedora-x64", "delfi-ch/dplay-gcc-fedora-x64:latest");
             if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay", BUILDDIR"docker_out/gcc-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay-tty.so", BUILDDIR"docker_out/gcc-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay-tui.so", BUILDDIR"docker_out/gcc-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay-raylib.so", BUILDDIR"docker_out/gcc-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay-gtk.so", BUILDDIR"docker_out/gcc-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-fedora-x64");
+            cmd_run(&docker_cmd);
             return 0;
             break; 
         };
@@ -538,28 +556,28 @@ int main(int argc, char **argv) {
         for (int i = 0; i < cflags.count; ++i) {
             flag_list_append(const char*, &tmp_cflags5, cflags.items[i]);
         }
-        flag_list_append(const char *, &tmp_cflags5 , "-I/usr/include/gtk-4.0"); 
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/pango-1.0");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/fribidi");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/harfbuzz");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/gdk-pixbuf-2.0");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/glycin-2");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/cairo");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/freetype2");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/libpng16");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/pixman-1");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/graphene-1.0");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/lib/graphene-1.0/include");
-        flag_list_append(const char *, &tmp_cflags5, "-mfpmath=sse");
-        flag_list_append(const char *, &tmp_cflags5, "-msse");
-        flag_list_append(const char *, &tmp_cflags5, "-msse2");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/glib-2.0");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/lib/glib-2.0/include");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/libmount");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/sysprof-6");
-        flag_list_append(const char *, &tmp_cflags5, "-I/usr/include/blkid");
         flag_list_append(const char *, &tmp_cflags5, "-Wno-unused-parameter");
-        if (!build_file(SRCDIR"gui/gtk/main.c", BUILDDIR"gtk.o", *cc_command, &tmp_cflags5)) return 1;
+        Cmd gtk_cmd = {0};
+        String_Builder sb = {0};
+        sb_append_cstr(&sb, temp_sprintf("%s ", *cc_command));
+        for (size_t i = 0; i < tmp_cflags5.count; ++i)
+        {
+            sb_append_cstr(&sb, temp_sprintf("%s ", tmp_cflags5.items[i]));
+        }
+        FILE *pkgconf = popen("pkg-config --cflags gtk4", "r");
+        char buf[1024] = {0};
+        while (fgets(buf, sizeof(buf), pkgconf) != NULL) {
+            if (buf[strlen(buf) -1] == '\n') {
+                buf[strlen(buf) -1] = '\0';
+            }
+            sb_append_cstr(&sb, temp_sprintf("%s ", buf));
+        }
+        pclose(pkgconf);
+        sb_append_cstr(&sb, SRCDIR"gui/gtk/main.c ");
+        sb_append_cstr(&sb, "-o "BUILDDIR"gtk.o");
+        sb_append_null(&sb);
+        cmd_append(&gtk_cmd, "bash", "-c", temp_sprintf("%s", sb.items));
+        if(!cmd_run(&gtk_cmd, .async = &procs)) return 1;
         #else
 
         #endif
