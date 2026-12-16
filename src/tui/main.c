@@ -80,12 +80,16 @@ uint64_t frame_count = 0;
 extern struct dbus_player dp;
 
 static int get_width() {
+    #if TARGET == T_LINUX
     struct winsize w;
 
     if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == -1) {
         return 80;
     }
     return w.ws_row;
+    #else 
+        return 80;
+    #endif
 } 
 
 static void draw_line(int x, int y, uintattr_t fg, uintattr_t bg, uint32_t c) {

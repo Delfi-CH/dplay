@@ -16,6 +16,17 @@
 #define T_MINGW 3
 #define T_WIN32 2
 
+enum docker_env {
+    NO_ENV,
+    GCC_DEBIAN_X64,
+    GCC_ARCHLINUX_X64,
+    GCC_FEDORA_X64,
+    GCC_ALPINE_X64,
+    CLANG_DEBIAN_X64,
+    MINGW_FEDORA_X64,
+    MSVC_FEDORA_X64
+};
+
 Procs procs = {0};
 
 void usage(FILE *stream)
@@ -241,6 +252,25 @@ int main(int argc, char **argv) {
     }
 
     if (*clean) {
+        if (DOCKER_ENV != NO_ENV) {
+            Cmd docker_cmd = {0};
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-debian-x64");
+            cmd_run(&docker_cmd);
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-archlinux-x64");
+            cmd_run(&docker_cmd);
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-fedora-x64");
+            cmd_run(&docker_cmd);
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-alpine-x64");
+            cmd_run(&docker_cmd);
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-clang-debian-x64");
+            cmd_run(&docker_cmd);
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-mingw-fedora-x64");
+            cmd_run(&docker_cmd);
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-msvc-fedora-x64");
+            cmd_run(&docker_cmd);
+            cmd_append(&docker_cmd, "rm", "-rf", BUILDDIR"docker_out");
+            cmd_run(&docker_cmd);
+        }
         delete_file(BUILDDIR"dplay.o");
         delete_file(BUILDDIR"miniaudio.o");
         delete_file(BUILDDIR"misc.o");
@@ -307,7 +337,7 @@ int main(int argc, char **argv) {
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd, "install", "-Dm","644","dplay-raylib.so", temp_sprintf("%s/.local/bin/dplay-raylib.so", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd, "install", "-Dm","644","dplay-gtk.so", temp_sprintf("%s/.local/bin/dplay-gtk.so", home));
+                    cmd_append(&cmd,"install", "-Dm","644","dplay-gtk.so", temp_sprintf("%s/.local/bin/dplay-gtk.so", home));
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd, "install", "-Dm","644","dplay-tui.so", temp_sprintf("%s/.local/bin/dplay-tui.so", home));
                     if (!cmd_run(&cmd)) return 1;
@@ -337,6 +367,96 @@ int main(int argc, char **argv) {
     }
 
     if (!nob_mkdir_if_not_exists(BUILDDIR)) return 1;
+    Cmd docker_cmd = {0};
+    if (DOCKER_ENV != NO_ENV) {
+        if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out")) return 1;
+    }
+    switch (DOCKER_ENV) {
+        case GCC_DEBIAN_X64: {
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-debian-x64:latest", "-f", "./build-docker/Dockerfile.GCC_DEBIAN_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-debian-x64", "delfi-ch/dplay-gcc-debian-x64:latest");
+            if (!cmd_run(&docker_cmd)) return 1;
+            /*
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-debian-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            */
+            return 0;
+            break;
+        };
+        case GCC_ARCHLINUX_X64: {
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-archlinux-x64:latest", "-f", "./build-docker/Dockerfile.GCC_ARCHLINUX_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-archlinux-x64", "delfi-ch/dplay-gcc-archlinux-x64:latest");
+            if (!cmd_run(&docker_cmd)) return 1;
+            return 0;
+            break;  
+        };
+        case GCC_FEDORA_X64: {
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-fedora-x64:latest", "-f", "./build-docker/Dockerfile.GCC_FEDORA_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1; 
+            cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-fedora-x64", "delfi-ch/dplay-gcc-fedora-x64:latest");
+            if (!cmd_run(&docker_cmd)) return 1;
+            return 0;
+            break; 
+        };
+        case GCC_ALPINE_X64: {
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-alpine-x64:latest", "-f", "./build-docker/Dockerfile.GCC_ALPINE_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1;    
+            cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-alpine-x64", "delfi-ch/dplay-gcc-alpine-x64:latest");
+            if (!cmd_run(&docker_cmd)) return 1;
+            return 0;
+            break;
+        };
+        case CLANG_DEBIAN_X64: {
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-clang-debian-x64:latest", "-f", "./build-docker/Dockerfile.CLANG_DEBIAN_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1; 
+            cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-clang-debian-x64", "delfi-ch/dplay-clang-debian-x64:latest");
+            if (!cmd_run(&docker_cmd)) return 1;
+            return 0; 
+            break;
+        };
+        case MINGW_FEDORA_X64: {
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-mingw-fedora-x64");
+            cmd_run(&docker_cmd);
+            if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out/mingw-fedora-x64")) return 1;
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-mingw-fedora-x64:latest", "-f", "./build-docker/Dockerfile.MINGW_FEDORA_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1;  
+            cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-mingw-fedora-x64", "delfi-ch/dplay-mingw-fedora-x64:latest");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/dplay.exe", BUILDDIR"docker_out/mingw-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/dplay-tty.dll", BUILDDIR"docker_out/mingw-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/dplay-raylib.dll", BUILDDIR"docker_out/mingw-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            /*
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/dplay-gtk.dll", BUILDDIR"docker_out/mingw-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            */
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/libtermcap-0.dll", BUILDDIR"docker_out/mingw-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/libwinpthread-1.dll", BUILDDIR"docker_out/mingw-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/libreadline8.dll", BUILDDIR"docker_out/mingw-fedora-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-mingw-fedora-x64");
+            cmd_run(&docker_cmd);
+            return 0;
+            break;
+        };
+        case MSVC_FEDORA_X64: {
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-msvc-fedora-x64:latest", "-f", "./build-docker/Dockerfile.MSVC_FEDORA_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1;  
+            cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-msvc-fedora-x64", "delfi-ch/dplay-msvc-fedora-x64:latest");
+            if (!cmd_run(&docker_cmd)) return 1;
+            return 0;
+            break;
+        };
+        default: {
+            break;
+        }
+    }
 
     Cmd cmd = {0};
     #if defined BUILD_BUNLDE && TARGET == T_LINUX
@@ -447,7 +567,7 @@ int main(int argc, char **argv) {
     #endif
 
     #ifdef BUILD_TUI
-        if (!build_file(SRCDIR"tui/main.c", BUILDDIR"tui.o", *cc_command, &tmp_cflags5)) return 1;
+        if (!build_file(SRCDIR"tui/main.c", BUILDDIR"tui.o", *cc_command, &cflags)) return 1;
     #endif
 
     if (!procs_flush(&procs))
@@ -483,15 +603,13 @@ int main(int argc, char **argv) {
         #endif
     #endif
 
-    #if TARGET == T_MINGW
-        if (!copy_file("/usr/x86_64-w64-mingw32/bin/libwinpthread-1.dll", "libwinpthread-1.dll")) return 1;
-        if (!copy_file("/usr/x86_64-w64-mingw32/bin/libreadline8.dll", "libreadline8.dll")) return 1;
-        if (!copy_file("/usr/x86_64-w64-mingw32/bin/libssp-0.dll", "libssp-0.dll")) return 1;
-        if (!copy_file("/usr/x86_64-w64-mingw32/bin/libpdcurses.dll", "libpdcurses.dll")) return 1;
-    #endif
 
     if (*run) {
-        #if !defined _WIN32 && TARGET == T_MINGW
+        #if TARGET == T_MINGW
+            if (!copy_file("/usr/x86_64-w64-mingw32/bin/libwinpthread-1.dll", "libwinpthread-1.dll")) return 1;
+            if (!copy_file("/usr/x86_64-w64-mingw32/bin/libreadline8.dll", "libreadline8.dll")) return 1;
+            if (!copy_file("/usr/x86_64-w64-mingw32/bin/libssp-0.dll", "libssp-0.dll")) return 1;
+            if (!copy_file("/usr/x86_64-w64-mingw32/bin/libpdcurses.dll", "libpdcurses.dll")) return 1;
             cmd_append(&cmd, "wine", "dplay.exe", "--config", "./example/test.conf");
         #elif defined _WIN32
             cmd_append(&cmd, "./dplay.exe", "--config", ".\\example\\test.conf");

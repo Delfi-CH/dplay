@@ -53,7 +53,10 @@
 #ifdef BUILD_TUI
 
 #include "../thirdparty/termbox2.h"
+
+#if TARGET == T_LINUX
 #include <sys/ioctl.h>
+#endif
 
 #endif
 

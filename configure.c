@@ -22,6 +22,51 @@ enum compilers {
     OTHER
 };
 
+enum docker_env {
+    NO_ENV,
+    GCC_DEBIAN_X64,
+    GCC_ARCHLINUX_X64,
+    GCC_FEDORA_X64,
+    GCC_ALPINE_X64,
+    CLANG_DEBIAN_X64,
+    MINGW_FEDORA_X64,
+    MSVC_FEDORA_X64
+};
+
+enum docker_env strtodockerenv(const char *str) {
+    if (strcasecmp("GCC_DEBIAN_X64", str) == 0) {
+        return GCC_DEBIAN_X64;
+    } else if (strcasecmp("GCC_ARCHLINUX_X64", str) == 0) {
+        return GCC_ARCHLINUX_X64;
+    } else if (strcasecmp("GCC_FEDORA_X64", str) == 0) {
+        return GCC_FEDORA_X64;
+    } else if (strcasecmp("GCC_ALPINE_X64", str) == 0) {
+        return GCC_ALPINE_X64;
+    } else if (strcasecmp("CLANG_DEBIAN_X64", str) == 0) {
+        return CLANG_DEBIAN_X64;
+    } else if (strcasecmp("MINGW_FEDORA_X64", str) == 0) {
+        return MINGW_FEDORA_X64;
+    } else if (strcasecmp("MSVC_FEDORA_X64", str) == 0) {
+        return MSVC_FEDORA_X64;
+    }
+    return NO_ENV;
+}
+
+char *dockerenvtostr(enum docker_env e) {
+    switch (e)
+    {
+    case GCC_DEBIAN_X64: return "GCC_DEBIAN_X64";
+    case GCC_ARCHLINUX_X64: return "GCC_ARCHLINUX_X64";
+    case GCC_FEDORA_X64: return "GCC_FEDORA_X64";
+    case GCC_ALPINE_X64: return "GCC_ALPINE_X64";
+    case CLANG_DEBIAN_X64: return "CLANG_DEBIAN_X64";
+    case MINGW_FEDORA_X64: return "MINGW_FEDORA_X64";
+    case MSVC_FEDORA_X64: return "MSVC_FEDORA_X64";
+    default:
+        return "No enviroment";
+    }
+}
+
 enum compilers strtocompiler(const char *str) {
     if (strcasecmp("gcc", str) == 0) {
         return GCC;
@@ -77,6 +122,7 @@ struct build_config {
     bool target_is_linux;
     bool target_is_mingw;
     enum compilers compiler;
+    enum docker_env env;
 
     char *build_dir;
     char *source_dir;
@@ -121,6 +167,7 @@ void print_config(struct build_config *conf) {
     print("Building with libmagic support: %s", conf->enable_magic ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Building with sdbus support: %s", conf->enable_dbus ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
     print("Bundling app: %s", conf->bundle ? "\033[32mYes\033[0m": "\033[31mNo\033[0m");
+    print("Building inside docker enviroment: %s", conf->env == NO_ENV ? "\033[31mNo\033[0m" : temp_sprintf("\033[32m%s\033[0m", dockerenvtostr(conf->env)));
     print("Source directory: %s", conf->source_dir);
     print("Build directory: %s", conf->build_dir);
     print("Thirdparty directory: %s", conf->thirdparty_dir);
@@ -188,6 +235,10 @@ bool write_config(struct build_config *conf, bool force) {
     sb_append_cstr(&sb, temp_sprintf("%d", conf->target_is_linux ? 1 : conf->target_is_win32 ? conf->target_is_mingw ? 3 : 2 : 0));
     sb_append_cstr(&sb, "\n");
 
+    sb_append_cstr(&sb, "#define DOCKER_ENV ");
+    sb_append_cstr(&sb, temp_sprintf("%d", conf->env));
+    sb_append_cstr(&sb, "\n");
+
     sb_append_cstr(&sb, "#define SRCDIR ");
     sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->source_dir));
     sb_append_cstr(&sb, "\n");
@@ -239,6 +290,8 @@ int main(int argc, char **argv) {
     char **compiler = flag_str("-compiler-family", "cc", "Set the compiler family (available values: cc, gcc, clang, mingw-gcc, msvc, cl).");
     flag_str_var(&conf.bin_path, "-path", "", "Path to the tool binaries. Leave empty to use $PATH.");
     flag_str_var(&conf.prefix, "-prefix", "", "Prefix for the tools (e.g. x86_64-w64-mingw32-).");
+
+    char **docker_env = flag_str("-docker", "NO_ENV", "Build in a docker enviroment (available values: NO_ENV, GCC_DEBIAN_X64, GCC_ARCHLINUX_X64, GCC_FEDORA_X64, GCC_ALPINE_X64, CLANG_DEBIAN_X64, MINGW_FEDORA_X64, MSVC_FEDORA_X64).");
 
     flag_str_var(&conf.build_dir, "-build-dir", "build/", "Set the build directory.");
     flag_str_var(&conf.thirdparty_dir, "-thirdparty-dir", "thirdparty/", "Set the thirdparty directory.");
@@ -295,6 +348,7 @@ int main(int argc, char **argv) {
     }
 
     conf.compiler = strtocompiler(*compiler);
+    conf.env = strtodockerenv(*docker_env);
 
     #ifdef _WIN32
         conf.host_is_win32 = true;
@@ -330,6 +384,7 @@ int main(int argc, char **argv) {
     if (conf.target_is_mingw || conf.target_is_win32) {
         conf.enable_magic = false;
         conf.enable_dbus = false;
+        conf.enable_tui = false;
     }
 
     print_config(&conf);
