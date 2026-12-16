@@ -86,8 +86,22 @@ char *get_user_bin_dir(void) {
         if (dir_exists(buf)) { 
             snprintf(buf2, 512, "%s/.local/bin", home);
             return strdup(buf2);
+        }
+        snprintf(buf, 512, "%s/.dplay", home);
+        if (dir_exists(buf)) { 
+            snprintf(buf2, 512, "%s/.dplay/bin", home);
+            return strdup(buf2);
         } else {
-            return get_sys_bin_dir();
+            #ifdef _WIN32
+                mkdir(buf);
+            #else
+                if(mkdir(buf, 0755) != 0) {
+                    printf("Could not create directory %s!: %s\n", buf, strerror(errno));
+                    exit(3);
+                };
+            #endif
+            snprintf(buf2, 512, "%s/.dplay/bin", home);
+            return strdup(buf2);
         }
     #endif
 }

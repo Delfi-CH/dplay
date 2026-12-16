@@ -10,7 +10,7 @@ An application for playing playlists of mp3, flac and wav audio files.
 
 #### Linux
 
-The dplay binary will be installed to either `~/.local/bin/dplay` or `/usr/bin/dplay` if you are on a system without the XDG Base Directory Specification.
+The dplay binary will be installed to either `~/.local/bin/dplay` or `~/.dplay/bin` if you are on a system without the XDG Base Directory Specification.
 
 User configuration will be in `~/.config/dplay` or `~/.dplay/conf`.
 
