@@ -62,7 +62,7 @@ bool link_main(char *cc, char *outfile) {
     #if TARGET == T_FREEBSD
         cmd_append(&cmd, "-L/usr/local/lib");
     #endif
-    
+
     cmd_append(&cmd, "-o", outfile);
      #ifdef BUILD_TTY
         cmd_append(&cmd, "-lreadline");
@@ -581,7 +581,7 @@ int main(int argc, char **argv) {
     #endif
 
     #ifdef BUILD_GTK
-        #if TARGET == T_LINUX
+        #if TARGET == T_LINUX || TARGET == T_FREEBSD
 
             Flag_List tmp_cflags5 = {0};
             for (int i = 0; i < cflags.count; ++i) {
