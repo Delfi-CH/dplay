@@ -5,7 +5,7 @@ char *get_sys_conf_dir(void) {
         return NULL;
     #else
 
-        #if TARGET == T_LINUX
+        #if TARGET == T_LINUX || TARGET == T_FREEBSD
             return "/etc/dplay";
         #else
             return NULL;
@@ -19,7 +19,7 @@ char *get_sys_bin_dir(void) {
         return NULL;
     #else
 
-        #if TARGET == T_LINUX
+        #if TARGET == T_LINUX || TARGET == T_FREEBSD
             return "/usr/bin";
         #else
             return NULL;
@@ -33,7 +33,7 @@ char *get_sys_data_dir(void) {
         return NULL;
     #else
 
-        #if TARGET == T_LINUX
+        #if TARGET == T_LINUX || TARGET == T_FREEBSD
             return "/var/dplay";
         #else
             return NULL;

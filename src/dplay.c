@@ -19,7 +19,7 @@ union {
     long long int (*win32func)(void); 
 } sym;
 
-#if TARGET == T_LINUX
+#if TARGET == T_LINUX  || TARGET == T_FREEBSD
 
 #include <dlfcn.h>
 
@@ -170,7 +170,7 @@ int main(int argc, char **argv) {
             #ifdef BUILD_TTY
                 snprintf(shared_name, 8192, "%s/dplay-tty.so", conf->lib_search_dir);
                 printf("Using config file: %s\n", conf_path);
-                #if TARGET == T_LINUX
+                #if TARGET == T_LINUX || TARGET == T_FREEBSD
                     void *ttyso = dlopen(shared_name, RTLD_NOW);
                     if (ttyso == NULL) {
                         fprintf(stderr, "Error: failed to open '%s': %s\n", shared_name, dlerror());
@@ -231,7 +231,7 @@ int main(int argc, char **argv) {
                 if (meta_fp != NULL) {
                     for (unsigned int i = 0; i < song_list->count; i++) {
                         char buf[2048];
-                        #if TARGET == T_LINUX
+                        #if TARGET == T_LINUX  || TARGET == T_FREEBSD
                             char *sname_no_ext = strndup(basename(song_list->paths[i]), strlen(basename(song_list->paths[i]))-strlen(strrchr(basename(song_list->paths[i]), '.')));
                         #else 
                             char *sname_no_ext = calloc(2048, sizeof(char));
@@ -254,7 +254,7 @@ int main(int argc, char **argv) {
                 while (true) {
                     int rc = sym.main_tty(playlist, song_list);
                     if (rc != -1) {
-                        #if TARGET == T_LINUX
+                        #if TARGET == T_LINUX || TARGET == T_FREEBSD
                             dlclose(ttyso);
                         #elif TARGET == T_MINGW || TARGET == T_WIN32 
                             FreeLibrary(ttydll);
@@ -277,7 +277,7 @@ int main(int argc, char **argv) {
         }
         case TUI: {
             #ifdef BUILD_TUI
-                #if TARGET == T_LINUX
+                #if TARGET == T_LINUX || TARGET == T_FREEBSD
                     snprintf(shared_name, 8192, "%s/dplay-tui.so", conf->lib_search_dir);
                     void *tuiso = dlopen(shared_name, RTLD_NOW);
                     if (tuiso == NULL) {
@@ -306,7 +306,7 @@ int main(int argc, char **argv) {
                     exit(42);
                 #endif
                 int rc = sym.main_tui(music_folder, playlist);
-                #if TARGET == T_LINUX
+                #if TARGET == T_LINUX || TARGET == T_FREEBSD
                     dlclose(tuiso);
                 #elif TARGET == T_MINGW || TARGET == T_WIN32 
                     FreeLibrary(tuidll);
@@ -323,7 +323,7 @@ int main(int argc, char **argv) {
         }
         case GTK: {
             #ifdef BUILD_GTK
-                #if TARGET == T_LINUX
+                #if TARGET == T_LINUX || TARGET == T_FREEBSD
                 snprintf(shared_name, 8192, "%s/dplay-gtk.so", conf->lib_search_dir);
                 void *gtkso = dlopen(shared_name, RTLD_NOW);
                 if (gtkso == NULL) {
@@ -356,7 +356,7 @@ int main(int argc, char **argv) {
             args[0] = "./dplay-gtk.so";
             //args[1] = music_folder;
             int rc = sym.main_gtk(1, args);
-            #if TARGET == T_LINUX
+            #if TARGET == T_LINUX || TARGET == T_FREEBSD
                 dlclose(gtkso);
             #elif TARGET == T_MINGW || TARGET == T_WIN32 
                 FreeLibrary(rlmoddll);
@@ -373,7 +373,7 @@ int main(int argc, char **argv) {
         }
         case RAYLIB: {
             #ifdef BUILD_RAYLIB
-            #if TARGET == T_LINUX
+            #if TARGET == T_LINUX || TARGET == T_FREEBSD
                 snprintf(shared_name, 8192, "%s/dplay-raylib.so", conf->lib_search_dir);
                 void *raylibso = dlopen(shared_name, RTLD_NOW);
                 if (raylibso == NULL) {
@@ -402,7 +402,7 @@ int main(int argc, char **argv) {
                 exit(42);
             #endif
             int rc = sym.main_rl_gui(music_folder);
-            #if TARGET == T_LINUX
+            #if TARGET == T_LINUX || TARGET == T_FREEBSD
                 dlclose(raylibso);
             #elif TARGET == T_MINGW || TARGET == T_WIN32 
                 FreeLibrary(rlmoddll);
