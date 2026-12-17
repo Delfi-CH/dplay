@@ -360,36 +360,36 @@ int main(int argc, char **argv) {
                 if (file_exists(temp_sprintf("%s/.local/bin", home))) {
                     Cmd cmd = {0};
                     if (!file_exists(temp_sprintf("%s/.config/dplay/dplay.conf", home))) {
-                        cmd_append(&cmd, "install", "-Dm", "644", "example/dplay.conf", temp_sprintf("%s/.config/dplay/dplay.conf", home));
+                        cmd_append(&cmd, "install", "-Dm", "644", "example/dplay.conf", temp_sprintf("%s/.config/dplay", home));
                         if (!cmd_run(&cmd)) return 1;
                     }
                     cmd_append(&cmd, "mkdir", "-p", temp_sprintf("%s/.local/share/dplay", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd, "install", "-Dm","755",exename, temp_sprintf("%s/.local/bin/dplay", home));
+                    cmd_append(&cmd, "install", "-Dm755",exename, temp_sprintf("%s/.local/bin", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd, "install", "-Dm","644","dplay-tty.so", temp_sprintf("%s/.local/bin/dplay-tty.so", home));
+                    cmd_append(&cmd, "install", "-Dm644","dplay-tty.so", temp_sprintf("%s/.local/bin", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd, "install", "-Dm","644","dplay-raylib.so", temp_sprintf("%s/.local/bin/dplay-raylib.so", home));
+                    cmd_append(&cmd, "install", "-Dm644","dplay-raylib.so", temp_sprintf("%s/.local/bin", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd,"install", "-Dm","644","dplay-gtk.so", temp_sprintf("%s/.local/bin/dplay-gtk.so", home));
+                    cmd_append(&cmd,"install", "-Dm644","dplay-gtk.so", temp_sprintf("%s/.local/bin", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd, "install", "-Dm","644","dplay-tui.so", temp_sprintf("%s/.local/bin/dplay-tui.so", home));
+                    cmd_append(&cmd, "install", "-Dm644","dplay-tui.so", temp_sprintf("%s/.local/bin", home));
                     if (!cmd_run(&cmd)) return 1;
                 } else {
                     Cmd cmd = {0};
-                    cmd_append(&cmd, "install", "-Dm", "644", "example/dplay.conf", temp_sprintf("%s/.dplay/conf/dplay.conf", home));
+                    cmd_append(&cmd, "install", "-Dm644", "example/dplay.conf", temp_sprintf("%s/.dplay/conf", home));
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd, "install", "-D", temp_sprintf("%s/.dplay/data", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd,"install", "-Dm","755",exename, temp_sprintf("%s/.dplay/bin/%s", home ,exename));
+                    cmd_append(&cmd,"install", "-Dm755",exename, temp_sprintf("%s/.dplay/bin", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd,"install", "-Dm","644","dplay-tty.so", temp_sprintf("%s/.dplay/bin/%s", home, "dplay-tty.so"));
+                    cmd_append(&cmd,"install", "-Dm644","dplay-tty.so", temp_sprintf("%s/.dplay/bin", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd,"install", "-Dm","644","dplay-raylib.so", temp_sprintf("%s/.dplay/bin/%s", home, "dplay-raylib.so"));
+                    cmd_append(&cmd,"install", "-Dm644","dplay-raylib.so", temp_sprintf("%s/.dplay/bin", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd,"install", "-Dm","644","dplay-gtk.so", temp_sprintf("%s/.dplay/bin/%s", home, "dplay-gtk.so"));
+                    cmd_append(&cmd,"install", "-Dm644","dplay-gtk.so", temp_sprintf("%s/.dplay/bin", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd,"install", "-Dm","644","dplay-tui.so", temp_sprintf("%s/.dplay/bin/%s", home, "dplay-tui.so"));
+                    cmd_append(&cmd,"install", "-Dm644","dplay-tui.so", temp_sprintf("%s/.dplay/bin", home));
                     if (!cmd_run(&cmd)) return 1;
                     nob_log(NOB_INFO, "To use dplay, add '%s/.dplay/bin' to your path!", home);
                 }
