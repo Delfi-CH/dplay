@@ -379,7 +379,7 @@ int main(int argc, char **argv) {
                     Cmd cmd = {0};
                     cmd_append(&cmd, "install", "-Dm644", "example/dplay.conf", temp_sprintf("%s/.dplay/conf", home));
                     if (!cmd_run(&cmd)) return 1;
-                    cmd_append(&cmd, "install", "-D", temp_sprintf("%s/.dplay/data", home));
+                    cmd_append(&cmd, "mkdir", "-p", temp_sprintf("%s/.dplay/data", home));
                     if (!cmd_run(&cmd)) return 1;
                     cmd_append(&cmd,"install", "-Dm755",exename, temp_sprintf("%s/.dplay/bin", home));
                     if (!cmd_run(&cmd)) return 1;
