@@ -17,6 +17,7 @@
 #define T_LINUX 1
 #define T_MINGW 3
 #define T_WIN32 2
+#define T_FREEBSD 4
 
 enum docker_env {
     NO_ENV,
@@ -247,7 +248,12 @@ int main(int argc, char **argv) {
     char **bindir = flag_str("-bindir", "bin/", "System program directory.");
     Flag_List cflags = {0};
     flag_list_append(const char *, &cflags, "-Wall");
-    flag_list_append(const char *, &cflags, "-Werror");
+    #if TARGET != T_FREEBSD
+        flag_list_append(const char *, &cflags, "-Werror");
+    #else 
+        flag_list_append(const char *, &cflags, "-I/usr/local/include");
+        flag_list_append(const char *, &cflags, "-L/usr/local/lib");
+    #endif
     flag_list_append(const char *, &cflags, "-Wextra");
     flag_list_append(const char *, &cflags, "-fPIC");
     flag_list_append(const char *, &cflags, "-c");
@@ -672,7 +678,7 @@ int main(int argc, char **argv) {
         #elif defined _WIN32
             cmd_append(&cmd, "./dplay.exe", "--config", ".\\example\\test.conf");
         #else
-            cmd_append(&cmd, "./dplay", "--config", "./example/test.conf", "--tui");
+            cmd_append(&cmd, "./dplay", "--config", "./example/test.conf");
         #endif
         if (!cmd_run(&cmd)) return 1;
     }

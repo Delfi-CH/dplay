@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <string.h>
 #define FLAG_IMPLEMENTATION
 #include "thirdparty/flag.h"
 #define NOB_IMPLEMENTATION
@@ -117,8 +118,9 @@ struct build_config {
     char *bin_path;
     
     bool host_is_win32;
-    bool host_is_linux;
+    bool host_is_posix;
     bool target_is_win32;
+    bool target_is_freebsd;
     bool target_is_linux;
     bool target_is_mingw;
     enum compilers compiler;
@@ -131,20 +133,20 @@ struct build_config {
 };
 
 void print_config(struct build_config *conf) {
-    print("Host enviroment: %s", conf->host_is_win32 ? "Windows NT  (win32)" : conf->host_is_linux ? "Linux": "unknown");
+    print("Host enviroment: %s", conf->host_is_win32 ? "Windows NT  (win32)" : conf->host_is_posix ? "Unix-Like (Linux/BSD)": "unknown");
     print("Tool prefix: %s", conf->prefix);
     switch (conf->compiler)
     {
     case CC:
-        print("Target system: Linux");
+        print("Target system: Unix-Like (Linux/BSD/OSX)");
         print("Target compiler: %s%scc", conf->bin_path, conf->prefix);
         break;
     case GCC:
-        print("Target system: Linux");
+        print("Target system: Unix-Like (Linux/BSD/OSX)");
         print("Target compiler: %s%sgcc", conf->bin_path, conf->prefix);
         break;
     case CLANG:
-        print("Target system:  Linux");
+        print("Target system:  Unix-Like (Linux/BSD/OSX)");
         print("Target compiler: %sclang", conf->bin_path);
         break;
     case MSVC: 
@@ -232,7 +234,17 @@ bool write_config(struct build_config *conf, bool force) {
     sb_append_cstr(&sb, "\n");
 
     sb_append_cstr(&sb, "#define TARGET ");
-    sb_append_cstr(&sb, temp_sprintf("%d", conf->target_is_linux ? 1 : conf->target_is_win32 ? conf->target_is_mingw ? 3 : 2 : 0));
+    if (conf->target_is_linux) {
+        sb_append_cstr(&sb, "1");
+    } else if (conf->target_is_freebsd) {
+        sb_append_cstr(&sb, "4");
+    } else if (conf->target_is_mingw) {
+        sb_append_cstr(&sb, "3");
+    } else if (conf->target_is_win32) {
+        sb_append_cstr(&sb, "2");
+    } else {
+        sb_append_cstr(&sb, "1");
+    }
     sb_append_cstr(&sb, "\n");
 
     sb_append_cstr(&sb, "#define DOCKER_ENV ");
@@ -286,6 +298,7 @@ int main(int argc, char **argv) {
     bool *disable_dbus = flag_bool("-disable-dbus", false, "Build without dbus (sdbus) support.");
     bool *enable_bundle = flag_bool("-enable-bundle", false, "Bundle the app.");
     bool *disable_bundle = flag_bool("-disable-bundle", false, "Dont bunlde the app.");
+    char **target = flag_str("-target", "linux", "Specify a target platform (available values: linux, freebsd, mingw, msvc).");
 
     char **compiler = flag_str("-compiler-family", "cc", "Set the compiler family (available values: cc, gcc, clang, mingw-gcc, msvc, cl).");
     flag_str_var(&conf.bin_path, "-path", "", "Path to the tool binaries. Leave empty to use $PATH.");
@@ -352,10 +365,10 @@ int main(int argc, char **argv) {
 
     #ifdef _WIN32
         conf.host_is_win32 = true;
-        conf.host_is_linux = false;
+        conf.host_is_posix = false;
     #else
         conf.host_is_win32 = false;
-        conf.host_is_linux = true;
+        conf.host_is_posix = true;
     #endif
 
     switch (conf.compiler) {
@@ -372,6 +385,7 @@ int main(int argc, char **argv) {
         case MINGW_GCC:
             conf.target_is_win32 = true;
             conf.target_is_linux = false;
+            conf.target_is_freebsd = false;
             conf.target_is_mingw = true;
             conf.prefix = "x86_64-w64-mingw32-";
             break;
@@ -379,6 +393,17 @@ int main(int argc, char **argv) {
             conf.target_is_win32 = false;
             conf.target_is_linux = true;
             break;
+    }
+
+    if (strcmp("freebsd", *target) == 0) {
+        conf.target_is_freebsd = true;
+        conf.target_is_linux = false;
+        conf.target_is_win32 = false;
+        conf.target_is_mingw = false;
+
+        conf.enable_dbus = false;
+        conf.enable_raylib = false;
+        conf.enable_magic = false;
     }
 
     if (conf.target_is_mingw || conf.target_is_win32) {

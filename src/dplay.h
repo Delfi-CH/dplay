@@ -5,6 +5,7 @@
 #define T_LINUX 1
 #define T_MINGW 3
 #define T_WIN32 2
+#define T_FREEBSD 4
 
 // config
 #include "config.h"
