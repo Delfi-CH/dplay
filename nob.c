@@ -59,6 +59,10 @@ bool link_main(char *cc, char *outfile) {
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
     #endif
+    #if TARGET == T_FREEBSD
+        cmd_append(&cmd, "-L/usr/local/lib");
+    #endif
+    
     cmd_append(&cmd, "-o", outfile);
      #ifdef BUILD_TTY
         cmd_append(&cmd, "-lreadline");
@@ -78,6 +82,9 @@ bool link_raylib(char *cc, char *outfile) {
     #endif
     #if defined(BUILD_DBUS) && TARGET == T_LINUX
         cmd_append(&cmd, BUILDDIR"dbus.o");
+    #endif
+    #if TARGET == T_FREEBSD
+        cmd_append(&cmd, "-L/usr/local/lib");
     #endif
 
     cmd_append(&cmd, "-o", outfile);
@@ -118,6 +125,9 @@ bool link_gtk(char *cc, char *outfile) {
     #endif
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
+    #endif
+    #if TARGET == T_FREEBSD
+        cmd_append(&cmd, "-L/usr/local/lib");
     #endif
 
     cmd_append(&cmd, "-o", outfile);
@@ -167,6 +177,9 @@ bool link_tui(char *cc, char *outfile) {
     #endif
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
+    #endif
+    #if TARGET == T_FREEBSD
+        cmd_append(&cmd, "-L/usr/local/lib");
     #endif
 
     cmd_append(&cmd, "-o", outfile);
@@ -252,7 +265,6 @@ int main(int argc, char **argv) {
         flag_list_append(const char *, &cflags, "-Werror");
     #else 
         flag_list_append(const char *, &cflags, "-I/usr/local/include");
-        flag_list_append(const char *, &cflags, "-L/usr/local/lib");
     #endif
     flag_list_append(const char *, &cflags, "-Wextra");
     flag_list_append(const char *, &cflags, "-fPIC");

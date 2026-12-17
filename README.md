@@ -48,7 +48,18 @@ cc nob.c -o nob
 - XOrg (libX11, libxcb, libXau, libXdmcp)
 - ncurses (libncursesw)
 - readline (libreadline)
-- gtk (libgkr)
+- gtk (libgtk)
+
+#### FreeBSD
+
+- gcc/clang
+- libc (libc, libm, lpthread)
+
+##### Optional (depending on interface backend)
+
+- ncurses (libncursesw)
+- readline (libreadline)
+- gtk (libgtk)
 
 #### Windows (mingw)
 
@@ -59,7 +70,7 @@ cc nob.c -o nob
 
 - ncurses (libncursesw)
 - readline (libreadline)
-- gtk (libgkr)
+- gtk (libgtk)
 
 #### Windows (msvc)
 
@@ -67,18 +78,27 @@ cc nob.c -o nob
 
 ### Configuration options
 
-```
-Usage: ./configure [OPTIONS] [--] [ARGS]
+```Usage: ./configure [OPTIONS] [--] [ARGS]
 OPTIONS:
     --help
         Print this message and exit.
     --force
         Forcefully overwrite configuration.
-    --enable-gui
-        Build with GUI support.
+    --enable-raylib
+        Build with Raylib support.
         Default: true
-    --disable-gui
-        Build without GUI support.
+    --disable-raylib
+        Build without Raylib support.
+    --enable-gtk
+        Build with GTK support.
+        Default: true
+    --disable-gtk
+        Build without GTK support.
+    --enable-tui
+        Build with TUI support.
+        Default: true
+    --disable-tui
+        Build without TUI support.
     --enable-tty
         Build with TTY support.
         Default: true
@@ -98,6 +118,9 @@ OPTIONS:
         Bundle the app.
     --disable-bundle
         Dont bunlde the app.
+    --target <str>
+        Specify a target platform (available values: linux, freebsd, mingw, msvc).
+        Default: linux
     --compiler-family <str>
         Set the compiler family (available values: cc, gcc, clang, mingw-gcc, msvc, cl).
         Default: cc
@@ -107,6 +130,9 @@ OPTIONS:
     --prefix <str>
         Prefix for the tools (e.g. x86_64-w64-mingw32-).
         Default: 
+    --docker <str>
+        Build in a docker enviroment (available values: NO_ENV, GCC_DEBIAN_X64, GCC_ARCHLINUX_X64, GCC_FEDORA_X64, GCC_ALPINE_X64, CLANG_DEBIAN_X64, MINGW_FEDORA_X64, MSVC_FEDORA_X64).
+        Default: NO_ENV
     --build-dir <str>
         Set the build directory.
         Default: build/
