@@ -133,8 +133,23 @@ bool link_gtk(char *cc, char *outfile) {
             cmd_append(&cmd, "-lsystemd");
         #endif 
     #elif TARGET == T_MINGW
-        nob_log(NOB_ERROR, "link_gtk: Not yet implemted for mingw!");
-        return true;
+        cmd_append(&cmd, "-lpthread", "-lwinmm");
+        #ifdef BUILD_GTK
+            FILE *pkgconf = popen("x86_64-w64-mingw32-pkg-config --libs gtk4", "r");
+            char *buf = calloc(1024, sizeof(char));
+            assert(buf != NULL);
+            while (fgets(buf, 1024, pkgconf) != NULL) {
+                if (buf[strlen(buf) -1] == '\n') {
+                    buf[strlen(buf) -1] = '\0';
+                }
+                char *token;
+                while ((token = strsep(&buf, " "))) {
+                    cmd_append(&cmd, token);
+                }
+            }
+            free(buf);
+            pclose(pkgconf);
+        #endif
     #elif TARGET == T_WIN32
         NOB_TODO("Implement msvc");
     #endif
@@ -234,8 +249,6 @@ int main(int argc, char **argv) {
     flag_list_append(const char *, &cflags, "-Wall");
     flag_list_append(const char *, &cflags, "-Werror");
     flag_list_append(const char *, &cflags, "-Wextra");
-    flag_list_append(const char *, &cflags, "-pedantic");
-    flag_list_append(const char *, &cflags, "-ggdb");
     flag_list_append(const char *, &cflags, "-fPIC");
     flag_list_append(const char *, &cflags, "-c");
     flag_list_var(&cflags, "-cflags", "Additional Flags passed to the C Compiler");
@@ -376,42 +389,44 @@ int main(int argc, char **argv) {
     }
     switch (DOCKER_ENV) {
         case GCC_DEBIAN_X64: {
-            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-debian-x64:latest", "-f", "./build-docker/Dockerfile.GCC_DEBIAN_X64", ".");
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-debian-x64");
+            cmd_run(&docker_cmd);
+            if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out/gcc-debian-x64")) return 1;
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-debian-x64:latest", "-f", "./docker/Dockerfile.GCC_DEBIAN_X64", ".");
             if (!cmd_run(&docker_cmd)) return 1;
             cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-debian-x64", "delfi-ch/dplay-gcc-debian-x64:latest");
             if (!cmd_run(&docker_cmd)) return 1;
-            /*
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-debian-x64:/dplay/output.tar.gz", BUILDDIR"docker_out/gcc-debian-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
             cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-debian-x64");
             if (!cmd_run(&docker_cmd)) return 1;
-            */
             return 0;
             break;
         };
         case GCC_ARCHLINUX_X64: {
-            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-archlinux-x64:latest", "-f", "./build-docker/Dockerfile.GCC_ARCHLINUX_X64", ".");
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-archlinux-x64");
+            cmd_run(&docker_cmd);
+            if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out/gcc-archlinux-x64")) return 1;
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-archlinux-x64:latest", "-f", "./docker/Dockerfile.GCC_ARCHLINUX_X64", ".");
             if (!cmd_run(&docker_cmd)) return 1;
             cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-archlinux-x64", "delfi-ch/dplay-gcc-archlinux-x64:latest");
             if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-archlinux-x64:/dplay/output.tar.gz", BUILDDIR"docker_out/gcc-archlinux-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-archlinux-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
             return 0;
-            break;  
+            break; 
         };
         case GCC_FEDORA_X64: {
             cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-fedora-x64");
             cmd_run(&docker_cmd);
             if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out/gcc-fedora-x64")) return 1;
-            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-fedora-x64:latest", "-f", "./build-docker/Dockerfile.GCC_FEDORA_X64", ".");
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-fedora-x64:latest", "-f", "./docker/Dockerfile.GCC_FEDORA_X64", ".");
             if (!cmd_run(&docker_cmd)) return 1; 
             cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-fedora-x64", "delfi-ch/dplay-gcc-fedora-x64:latest");
             if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay", BUILDDIR"docker_out/gcc-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay-tty.so", BUILDDIR"docker_out/gcc-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay-tui.so", BUILDDIR"docker_out/gcc-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay-raylib.so", BUILDDIR"docker_out/gcc-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/dplay-gtk.so", BUILDDIR"docker_out/gcc-fedora-x64");
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-fedora-x64:/dplay/output.tar.gz", BUILDDIR"docker_out/gcc-fedora-x64");
             if (!cmd_run(&docker_cmd)) return 1;
             cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-fedora-x64");
             cmd_run(&docker_cmd);
@@ -419,44 +434,44 @@ int main(int argc, char **argv) {
             break; 
         };
         case GCC_ALPINE_X64: {
-            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-alpine-x64:latest", "-f", "./build-docker/Dockerfile.GCC_ALPINE_X64", ".");
-            if (!cmd_run(&docker_cmd)) return 1;    
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-alpine-x64");
+            cmd_run(&docker_cmd);
+            if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out/gcc-alpine-x64")) return 1;
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-gcc-alpine-x64:latest", "-f", "./docker/Dockerfile.GCC_ALPINE_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1;
             cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-gcc-alpine-x64", "delfi-ch/dplay-gcc-alpine-x64:latest");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-gcc-alpine-x64:/dplay/output.tar.gz", BUILDDIR"docker_out/gcc-alpine-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-gcc-alpine-x64");
             if (!cmd_run(&docker_cmd)) return 1;
             return 0;
             break;
         };
         case CLANG_DEBIAN_X64: {
-            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-clang-debian-x64:latest", "-f", "./build-docker/Dockerfile.CLANG_DEBIAN_X64", ".");
-            if (!cmd_run(&docker_cmd)) return 1; 
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-clang-debian-x64");
+            cmd_run(&docker_cmd);
+            if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out/clang-debian-x64")) return 1;
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-clang-debian-x64:latest", "-f", "./docker/Dockerfile.CLANG_DEBIAN_X64", ".");
+            if (!cmd_run(&docker_cmd)) return 1;
             cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-clang-debian-x64", "delfi-ch/dplay-clang-debian-x64:latest");
             if (!cmd_run(&docker_cmd)) return 1;
-            return 0; 
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-clang-debian-x64:/dplay/output.tar.gz", BUILDDIR"docker_out/clang-debian-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-clang-debian-x64");
+            if (!cmd_run(&docker_cmd)) return 1;
+            return 0;
             break;
         };
         case MINGW_FEDORA_X64: {
             cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-mingw-fedora-x64");
             cmd_run(&docker_cmd);
             if (!nob_mkdir_if_not_exists(BUILDDIR"docker_out/mingw-fedora-x64")) return 1;
-            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-mingw-fedora-x64:latest", "-f", "./build-docker/Dockerfile.MINGW_FEDORA_X64", ".");
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-mingw-fedora-x64:latest", "-f", "./docker/Dockerfile.MINGW_FEDORA_X64", ".");
             if (!cmd_run(&docker_cmd)) return 1;  
             cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-mingw-fedora-x64", "delfi-ch/dplay-mingw-fedora-x64:latest");
             if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/dplay.exe", BUILDDIR"docker_out/mingw-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/dplay-tty.dll", BUILDDIR"docker_out/mingw-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/dplay-raylib.dll", BUILDDIR"docker_out/mingw-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            /*
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/dplay-gtk.dll", BUILDDIR"docker_out/mingw-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            */
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/libtermcap-0.dll", BUILDDIR"docker_out/mingw-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/libwinpthread-1.dll", BUILDDIR"docker_out/mingw-fedora-x64");
-            if (!cmd_run(&docker_cmd)) return 1;
-            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/libreadline8.dll", BUILDDIR"docker_out/mingw-fedora-x64");
+            cmd_append(&docker_cmd, "docker", "cp", "dplay-mingw-fedora-x64:/dplay/output.tar.gz", BUILDDIR"docker_out/mingw-fedora-x64");
             if (!cmd_run(&docker_cmd)) return 1;
             cmd_append(&docker_cmd, "docker", "rm", "--force", "dplay-mingw-fedora-x64");
             cmd_run(&docker_cmd);
@@ -464,11 +479,13 @@ int main(int argc, char **argv) {
             break;
         };
         case MSVC_FEDORA_X64: {
-            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-msvc-fedora-x64:latest", "-f", "./build-docker/Dockerfile.MSVC_FEDORA_X64", ".");
+            /*
+            cmd_append(&docker_cmd, "docker", "build", "-t", "delfi-ch/dplay-msvc-fedora-x64:latest", "-f", "./docker/Dockerfile.MSVC_FEDORA_X64", ".");
             if (!cmd_run(&docker_cmd)) return 1;  
             cmd_append(&docker_cmd, "docker", "run", "-it", "--name", "dplay-msvc-fedora-x64", "delfi-ch/dplay-msvc-fedora-x64:latest");
             if (!cmd_run(&docker_cmd)) return 1;
             return 0;
+            */
             break;
         };
         default: {
@@ -548,38 +565,61 @@ int main(int argc, char **argv) {
     #ifdef BUILD_GTK
         #if TARGET == T_LINUX
 
-        /*
-            
-        */
-
-        Flag_List tmp_cflags5 = {0};
-        for (int i = 0; i < cflags.count; ++i) {
-            flag_list_append(const char*, &tmp_cflags5, cflags.items[i]);
-        }
-        flag_list_append(const char *, &tmp_cflags5, "-Wno-unused-parameter");
-        Cmd gtk_cmd = {0};
-        String_Builder sb = {0};
-        sb_append_cstr(&sb, temp_sprintf("%s ", *cc_command));
-        for (size_t i = 0; i < tmp_cflags5.count; ++i)
-        {
-            sb_append_cstr(&sb, temp_sprintf("%s ", tmp_cflags5.items[i]));
-        }
-        FILE *pkgconf = popen("pkg-config --cflags gtk4", "r");
-        char buf[1024] = {0};
-        while (fgets(buf, sizeof(buf), pkgconf) != NULL) {
-            if (buf[strlen(buf) -1] == '\n') {
-                buf[strlen(buf) -1] = '\0';
+            Flag_List tmp_cflags5 = {0};
+            for (int i = 0; i < cflags.count; ++i) {
+                flag_list_append(const char*, &tmp_cflags5, cflags.items[i]);
             }
-            sb_append_cstr(&sb, temp_sprintf("%s ", buf));
-        }
-        pclose(pkgconf);
-        sb_append_cstr(&sb, SRCDIR"gui/gtk/main.c ");
-        sb_append_cstr(&sb, "-o "BUILDDIR"gtk.o");
-        sb_append_null(&sb);
-        cmd_append(&gtk_cmd, "bash", "-c", temp_sprintf("%s", sb.items));
-        if(!cmd_run(&gtk_cmd, .async = &procs)) return 1;
+            flag_list_append(const char *, &tmp_cflags5, "-Wno-unused-parameter");
+            Cmd gtk_cmd = {0};
+            String_Builder sb = {0};
+            sb_append_cstr(&sb, temp_sprintf("%s ", *cc_command));
+            for (size_t i = 0; i < tmp_cflags5.count; ++i)
+            {
+                sb_append_cstr(&sb, temp_sprintf("%s ", tmp_cflags5.items[i]));
+            }
+            FILE *pkgconf = popen("pkg-config --cflags gtk4", "r");
+            char buf[1024] = {0};
+            while (fgets(buf, sizeof(buf), pkgconf) != NULL) {
+                if (buf[strlen(buf) -1] == '\n') {
+                    buf[strlen(buf) -1] = '\0';
+                }
+                sb_append_cstr(&sb, temp_sprintf("%s ", buf));
+            }
+            pclose(pkgconf);
+            sb_append_cstr(&sb, SRCDIR"gui/gtk/main.c ");
+            sb_append_cstr(&sb, "-o "BUILDDIR"gtk.o");
+            sb_append_null(&sb);
+            cmd_append(&gtk_cmd, "sh", "-c", temp_sprintf("%s", sb.items));
+            if(!cmd_run(&gtk_cmd, .async = &procs)) return 1;
+        #elif TARGET == T_MINGW
+            Flag_List tmp_cflags5 = {0};
+            for (int i = 0; i < cflags.count; ++i) {
+                flag_list_append(const char*, &tmp_cflags5, cflags.items[i]);
+            }
+            flag_list_append(const char *, &tmp_cflags5, "-Wno-unused-parameter");
+            Cmd gtk_cmd = {0};
+            String_Builder sb = {0};
+            sb_append_cstr(&sb, temp_sprintf("%s ", *cc_command));
+            for (size_t i = 0; i < tmp_cflags5.count; ++i)
+            {
+                sb_append_cstr(&sb, temp_sprintf("%s ", tmp_cflags5.items[i]));
+            }
+            FILE *pkgconf = popen("x86_64-w64-mingw32-pkg-config --cflags gtk4", "r");
+            char buf[1024] = {0};
+            while (fgets(buf, sizeof(buf), pkgconf) != NULL) {
+                if (buf[strlen(buf) -1] == '\n') {
+                    buf[strlen(buf) -1] = '\0';
+                }
+                sb_append_cstr(&sb, temp_sprintf("%s ", buf));
+            }
+            pclose(pkgconf);
+            sb_append_cstr(&sb, SRCDIR"gui/gtk/main.c ");
+            sb_append_cstr(&sb, "-o "BUILDDIR"gtk.o");
+            sb_append_null(&sb);
+            cmd_append(&gtk_cmd, "sh", "-c", temp_sprintf("%s", sb.items));
+            if(!cmd_run(&gtk_cmd, .async = &procs)) return 1;
         #else
-
+        
         #endif
 
     #endif

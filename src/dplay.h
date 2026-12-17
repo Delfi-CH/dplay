@@ -213,4 +213,8 @@ void dbus_emit_metadata(sd_bus *bus);
 void dbus_emit_seeked(sd_bus *bus);
 #endif
 
+#ifdef LIBC_HAS_NOT_STRCASESTR
+char *strcasestr(const char *h, const char *n);
+#endif
+
 #endif

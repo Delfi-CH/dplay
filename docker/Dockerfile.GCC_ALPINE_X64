@@ -1,0 +1,30 @@
+FROM alpine:3
+
+RUN apk upgrade
+
+RUN apk add \
+    build-base \
+    readline \
+    readline-dev \
+    gtk4.0 \
+    gtk4.0-dev \
+    file \
+    file-dev \
+    musl \
+    musl-dev
+
+COPY . ./dplay
+
+WORKDIR /dplay
+
+RUN cc configure.c -o configure
+
+RUN ./configure --force --disable-dbus
+
+RUN cc nob.c -o nob
+
+RUN ./nob --cflags -DLIBC_HAS_NOT_STRCASESTR
+
+RUN tar czf output.tar.gz dplay *.so
+
+CMD [ "true" ]

@@ -158,3 +158,14 @@ void dbus_deinit(struct dbus_data *busdata) {
     return;
 }
 #endif
+
+#ifdef LIBC_HAS_NOT_STRCASESTR
+
+char *strcasestr(const char *h, const char *n)
+{
+	size_t l = strlen(n);
+	for (; *h; h++) if (!strncasecmp(h, n, l)) return (char *)h;
+	return 0;
+}
+
+#endif

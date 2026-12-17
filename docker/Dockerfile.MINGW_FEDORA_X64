@@ -1,0 +1,38 @@
+FROM fedora:45
+
+RUN dnf update -y
+
+RUN dnf install \
+    @development-tools \
+    mingw64-gcc-c++ \
+    mingw64-winpthreads \
+    mingw64-readline \
+    mingw64-gtk4 \
+    mingw64-pkg-config \
+    wine \
+    -y
+
+COPY . ./dplay
+
+WORKDIR /dplay
+
+RUN cc configure.c -o configure
+
+RUN ./configure --force --compiler-family mingw --prefix x86_64-w64-mingw32-
+
+RUN cc nob.c -o nob
+
+RUN ./nob
+
+RUN bin=/usr/x86_64-w64-mingw32/sys-root/mingw/bin; \
+    while :; do \
+        added=0; \
+        for dll in $(x86_64-w64-mingw32-objdump -p *.dll *.exe 2>/dev/null | awk '/DLL Name:/ {print $3}' | sort -u); do \
+            if [ ! -e "$dll" ] && [ -e "$bin/$dll" ]; then cp "$bin/$dll" . || exit 1; added=1; fi; \
+        done; \
+        [ "$added" = 1 ] || break; \
+    done
+
+RUN tar czf output.tar.gz dplay.exe *.dll
+
+CMD [ "true" ]

@@ -1,0 +1,33 @@
+FROM fedora:45
+
+RUN dnf update -y
+
+RUN dnf install \
+    @development-tools \
+    readline \
+    readline-devel \
+    gtk4 \
+    gtk4-devel \
+    systemd \
+    systemd-devel \
+    file \
+    file-devel \
+    glibc \
+    glibc-devel \
+    -y
+
+COPY . ./dplay
+
+WORKDIR /dplay
+
+RUN cc configure.c -o configure
+
+RUN ./configure --force
+
+RUN cc nob.c -o nob
+
+RUN ./nob
+
+RUN tar czf output.tar.gz dplay *.so
+
+CMD [ "true" ]

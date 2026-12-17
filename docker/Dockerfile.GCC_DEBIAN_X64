@@ -1,0 +1,33 @@
+FROM debian:13
+
+RUN apt-get update && apt-get upgrade -y
+
+RUN apt-get install \
+    build-essential \
+    libreadline8 \
+    libreadline-dev \
+    libgtk-4-1 \
+    libgtk-4-dev \
+    systemd \
+    libsystemd-dev \
+    file \
+    libmagic-dev \
+    libc6 \
+    libc6-dev \
+    -y
+
+COPY . ./dplay
+
+WORKDIR /dplay
+
+RUN cc configure.c -o configure
+
+RUN ./configure --force
+
+RUN cc nob.c -o nob
+
+RUN ./nob
+
+RUN tar czf output.tar.gz dplay *.so
+
+CMD [ "true" ]
