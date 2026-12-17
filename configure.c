@@ -214,7 +214,7 @@ bool write_config(struct build_config *conf, bool force) {
         sb_append_cstr(&sb, "#define BUILD_MAGIC\n");
     }
 
-    if (conf->enable_magic) {
+    if (conf->enable_dbus) {
         sb_append_cstr(&sb, "#define BUILD_DBUS\n");
     }
 
