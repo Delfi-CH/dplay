@@ -354,7 +354,7 @@ int main(int argc, char **argv) {
             return 1;
         }
         if (!*install_sys) {
-            #if TARGET == T_LINUX
+            #if TARGET == T_LINUX || TARGET == T_FREEBSD
                 char *home = getenv("HOME");
                 assert(home != NULL);
                 if (file_exists(temp_sprintf("%s/.local/bin", home))) {
