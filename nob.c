@@ -89,7 +89,7 @@ bool link_raylib(char *cc, char *outfile) {
 
     cmd_append(&cmd, "-o", outfile);
 
-    #if TARGET == T_LINUX
+    #if TARGET == T_LINUX || TARGET == T_FREEBSD
         cmd_append(&cmd, "-lpthread", "-lm");
         #ifdef BUILD_RAYLIB
             cmd_append(&cmd, "-lX11");
@@ -132,7 +132,7 @@ bool link_gtk(char *cc, char *outfile) {
 
     cmd_append(&cmd, "-o", outfile);
 
-    #if TARGET == T_LINUX
+    #if TARGET == T_LINUX || TARGET == T_FREEBSD
         cmd_append(&cmd, "-lpthread", "-lm");
         #ifdef BUILD_GTK
             cmd_append(&cmd, "-lgtk-4", "-lpangocairo-1.0", "-lpango-1.0", "-lharfbuzz", "-lgdk_pixbuf-2.0", "-lcairo-gobject", "-lcairo", "-lvulkan", "-lgraphene-1.0", "-lgio-2.0", "-lgobject-2.0", "-lglib-2.0");
@@ -184,7 +184,7 @@ bool link_tui(char *cc, char *outfile) {
 
     cmd_append(&cmd, "-o", outfile);
 
-    #if TARGET == T_LINUX
+    #if TARGET == T_LINUX || TARGET == T_FREEBSD
         cmd_append(&cmd, "-lpthread", "-lm", "-lreadline");
         #ifdef BUILD_MAGIC
             cmd_append(&cmd, "-lmagic");
@@ -209,6 +209,9 @@ bool link_tty(char *cc, char *outfile) {
     #if TARGET == T_MINGW || TARGET == T_WIN32
         cmd_append(&cmd, BUILDDIR"win32.o");
     #endif
+    #if TARGET == T_FREEBSD
+        cmd_append(&cmd, "-L/usr/local/lib");
+    #endif
 
     #if defined(BUILD_DBUS) && TARGET == T_LINUX
         cmd_append(&cmd, BUILDDIR"dbus.o");
@@ -216,7 +219,7 @@ bool link_tty(char *cc, char *outfile) {
 
     cmd_append(&cmd, "-o", outfile);
 
-    #if TARGET == T_LINUX
+    #if TARGET == T_LINUX || TARGET == T_FREEBSD
         cmd_append(&cmd, "-lpthread", "-lm");
         cmd_append(&cmd, "-lreadline");
 
