@@ -62,6 +62,9 @@ bool link_main(char *cc, char *outfile) {
     #if TARGET == T_FREEBSD
         cmd_append(&cmd, "-L/usr/local/lib");
     #endif
+    #ifdef BUILD_ASAN
+        cmd_append(&cmd, "-fsanitize=address");
+    #endif
 
     cmd_append(&cmd, "-o", outfile);
      #ifdef BUILD_TTY
@@ -85,6 +88,9 @@ bool link_raylib(char *cc, char *outfile) {
     #endif
     #if TARGET == T_FREEBSD
         cmd_append(&cmd, "-L/usr/local/lib");
+    #endif
+    #ifdef BUILD_ASAN
+        cmd_append(&cmd, "-fsanitize=address");
     #endif
 
     cmd_append(&cmd, "-o", outfile);
@@ -128,6 +134,9 @@ bool link_gtk(char *cc, char *outfile) {
     #endif
     #if TARGET == T_FREEBSD
         cmd_append(&cmd, "-L/usr/local/lib");
+    #endif
+    #ifdef BUILD_ASAN
+        cmd_append(&cmd, "-fsanitize=address");
     #endif
 
     cmd_append(&cmd, "-o", outfile);
@@ -181,6 +190,9 @@ bool link_tui(char *cc, char *outfile) {
     #if TARGET == T_FREEBSD
         cmd_append(&cmd, "-L/usr/local/lib");
     #endif
+    #ifdef BUILD_ASAN
+        cmd_append(&cmd, "-fsanitize=address");
+    #endif
 
     cmd_append(&cmd, "-o", outfile);
 
@@ -215,6 +227,9 @@ bool link_tty(char *cc, char *outfile) {
 
     #if defined(BUILD_DBUS) && TARGET == T_LINUX
         cmd_append(&cmd, BUILDDIR"dbus.o");
+    #endif
+    #ifdef BUILD_ASAN
+        cmd_append(&cmd, "-fsanitize=address");
     #endif
 
     cmd_append(&cmd, "-o", outfile);
@@ -268,6 +283,9 @@ int main(int argc, char **argv) {
         flag_list_append(const char *, &cflags, "-Werror");
     #else 
         flag_list_append(const char *, &cflags, "-I/usr/local/include");
+    #endif
+    #ifdef BUILD_ASAN
+        flag_list_append(const char *, &cflags, "-fsanitize=address");
     #endif
     flag_list_append(const char *, &cflags, "-Wextra");
     flag_list_append(const char *, &cflags, "-fPIC");

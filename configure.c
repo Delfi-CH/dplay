@@ -112,6 +112,7 @@ struct build_config {
     bool bundle;
     bool enable_magic;
     bool enable_dbus;
+    bool enable_asan;
 
     char *cc_command;
     char *prefix;
@@ -219,6 +220,9 @@ bool write_config(struct build_config *conf, bool force) {
     if (conf->enable_dbus) {
         sb_append_cstr(&sb, "#define BUILD_DBUS\n");
     }
+    if (conf->enable_asan) {
+        sb_append_cstr(&sb, "#define BUILD_ASAN\n");
+    }
 
     sb_append_cstr(&sb, "#define PREFIX ");
     sb_append_cstr(&sb, temp_sprintf("\"%s\"", conf->prefix));
@@ -298,6 +302,8 @@ int main(int argc, char **argv) {
     bool *disable_dbus = flag_bool("-disable-dbus", false, "Build without dbus (sdbus) support.");
     bool *enable_bundle = flag_bool("-enable-bundle", false, "Bundle the app.");
     bool *disable_bundle = flag_bool("-disable-bundle", false, "Dont bunlde the app.");
+    bool *enable_asan = flag_bool("-enable-asan", false, "Build with asan.");
+    bool *disable_asan = flag_bool("-disable-asan", false, "Dont build with asan.");
     char **target = flag_str("-target", "linux", "Specify a target platform (available values: linux, freebsd, mingw, msvc).");
 
     char **compiler = flag_str("-compiler-family", "cc", "Set the compiler family (available values: cc, gcc, clang, mingw-gcc, msvc, cl).");
@@ -358,6 +364,11 @@ int main(int argc, char **argv) {
         conf.enable_dbus = false;
     } else if (*enable_dbus) {
         conf.enable_dbus = true;
+    }
+    if (*disable_asan) {
+        conf.enable_asan = false;
+    } else if (*enable_asan) {
+        conf.enable_asan = true;
     }
 
     conf.compiler = strtocompiler(*compiler);
