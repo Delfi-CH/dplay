@@ -1,26 +1,30 @@
 #include "dplay.h"
 
+static ma_engine engine;
+static bool engine_ready = false; 
+
 void *playsong(void *args) {
     struct song_data *sd;
     sd = (struct song_data *) args;
     ma_result result;
-    ma_engine engine;
     ma_sound sound;
 
-    result = ma_engine_init(NULL, &engine);
-    if (result != MA_SUCCESS) {
-        ma_engine_uninit(&engine);
-        pthread_mutex_lock(&sd->lock);
-            sd->shoud_play = false;
-            sd->ready = true;
-        pthread_mutex_unlock(&sd->lock);
-        return NULL;
+    if (!engine_ready) {
+        result = ma_engine_init(NULL, &engine);
+        if (result != MA_SUCCESS) {
+            ma_engine_uninit(&engine);
+            pthread_mutex_lock(&sd->lock);
+                sd->shoud_play = false;
+                sd->ready = true;
+            pthread_mutex_unlock(&sd->lock);
+            return NULL;
+        }
+        engine_ready = true;
     }
 
     result = ma_sound_init_from_file(&engine, sd->song_path, MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION, NULL, NULL, &sound);
     if (result != MA_SUCCESS) {
         ma_sound_uninit(&sound);
-        ma_engine_uninit(&engine);
         pthread_mutex_lock(&sd->lock);
             sd->shoud_play = false;
             sd->ready = true;
@@ -95,10 +99,16 @@ void *playsong(void *args) {
     }
 
     ma_sound_uninit(&sound);
-    ma_engine_uninit(&engine);
 
     pthread_mutex_lock(&sd->lock);
         sd->shoud_play = false;
     pthread_mutex_unlock(&sd->lock);
     return NULL;
+}
+
+void audio_shutdown(void) {
+    if (engine_ready) {
+        ma_engine_uninit(&engine);
+        engine_ready = false;
+    }
 }

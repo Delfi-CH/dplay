@@ -192,6 +192,7 @@ void shuffle(char **array1, struct song_conf **array2, size_t n);
 void shuffle_generic(char **array, size_t n);
 char *sectomin(double seconds);
 void *playsong(void *args);
+void audio_shutdown(void);
 int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list);
 int main_gui(char *music_folder);
 bool file_exists(const char *file);

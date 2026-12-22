@@ -76,6 +76,7 @@ char *genre = "Unknown";
 int y = 0;
 int max_song_count = 0;
 uint64_t frame_count = 0;
+bool loop_song = false;
 
 extern struct dbus_player dp;
 
@@ -199,9 +200,9 @@ static void draw_frame() {
     if (should_be_playing) {
         pthread_mutex_lock(&sd.lock);
         if (curr_song_has_meta) {
-            tb_printf(2, y++, DPLAY_GREEN, 0, "%sCurrently playing: %s by %s, Duration: (%s/%s), Song (%d/%d)\n", sd.paused ? "(PAUSED) " : "", songname, author, sectomin(sd.played), sectomin(sd.duration), nogui_index, max_song_count);
+            tb_printf(2, y++, DPLAY_GREEN, 0, "%s%sCurrently playing: %s by %s, Duration: (%s/%s), Song (%d/%d)\n", sd.paused ? "(PAUSED) " : "", loop_song ? "(LOOPING) " : "", songname, author, sectomin(sd.played), sectomin(sd.duration), nogui_index, max_song_count);
         } else {
-            tb_printf(2, y++, DPLAY_GREEN, 0, "%sCurrently playing: %s, Duration: (%s/%s), Song (%d/%d)\n", sd.paused ? "(PAUSED) " : "", songname, sectomin(sd.played), sectomin(sd.duration), nogui_index, max_song_count);
+            tb_printf(2, y++, DPLAY_GREEN, 0, "%s%sCurrently playing: %s, Duration: (%s/%s), Song (%d/%d)\n", sd.paused ? "(PAUSED) " : "", loop_song ? "(LOOPING) " : "", songname, sectomin(sd.played), sectomin(sd.duration), nogui_index, max_song_count);
         }
         tb_printf(2, y++, DPLAY_WHITE, 0, "");
         draw_progress(2, y++, sd.duration, sd.played);
@@ -225,7 +226,7 @@ static void draw_frame() {
     }
     draw_line(1, y++, DPLAY_WHITE, 0, CHAR_HORIZONTAL);
     tb_printf(2, y++, DPLAY_GREEN, 0, "Controls:");
-    tb_printf(2, y++, DPLAY_WHITE, 0, "'q': quit");
+    tb_printf(2, y++, DPLAY_WHITE, 0, "'q': quit                                'l': loop");
     tb_printf(2, y++, DPLAY_WHITE, 0, "'p': play/pause the current song");
     tb_printf(2, y++, DPLAY_WHITE, 0, "'n': play next song");
     tb_printf(2, y++, DPLAY_WHITE, 0, "'b': play previous song");
@@ -297,6 +298,7 @@ int main_nogui_tui(char *music_folder, struct playlist_conf *playlist) {
 
     bool thread_started = false;
     pthread_mutex_init(&sd.lock, NULL); 
+    
     // main event loop
     for (;; frame_count++) {
         // reset index if out of bounds
@@ -342,7 +344,6 @@ int main_nogui_tui(char *music_folder, struct playlist_conf *playlist) {
                 sd.loop = false;
                 sd.shoud_play = false;
                 sd.stop = false;
-                pthread_mutex_init(&sd.lock, NULL);
                 int rc = pthread_create(&thread, NULL, playsong, &sd);
                 assert(!rc);
                 thread_started = true;
@@ -411,6 +412,7 @@ int main_nogui_tui(char *music_folder, struct playlist_conf *playlist) {
                 pthread_mutex_unlock(&sd.lock);
                 int rc = pthread_join(thread, NULL);
                 assert(!rc);
+                thread_started = false;
                 continue;
             } else if (ev.ch == 'b') {
                 nogui_index-=2;
@@ -420,6 +422,13 @@ int main_nogui_tui(char *music_folder, struct playlist_conf *playlist) {
                 pthread_mutex_unlock(&sd.lock);
                 int rc = pthread_join(thread, NULL);
                 assert(!rc);
+                thread_started = false;
+                continue;
+            } else if (ev.ch == 'l') {
+                loop_song = !loop_song;
+                pthread_mutex_lock(&sd.lock);
+                sd.loop = loop_song;
+                pthread_mutex_unlock(&sd.lock);
                 continue;
             }
         }
@@ -436,6 +445,7 @@ int main_nogui_tui(char *music_folder, struct playlist_conf *playlist) {
     pthread_mutex_destroy(&sd.lock);
 
     dbus_deinit(dbus);
+    audio_shutdown();
     tb_shutdown();
     return 0;
 }

@@ -270,6 +270,7 @@ int main_nogui(struct playlist_conf *playlist, struct song_meta_list *list) {
         } while (loop);
         printf("done");
         dbus_deinit(dbus);
+        audio_shutdown();
         return 0;
     #else 
         return 1;

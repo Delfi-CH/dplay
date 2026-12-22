@@ -101,28 +101,30 @@ bool file_is_audio_file(const char *filename) {
             magic_close(cookie);
             return false;
         }
+        bool is_audio = false;
         if (strncmp("audio/wav", type, 9) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/flac", type, 10) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/mpeg", type, 10) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/wave", type, 10) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/x-wav", type, 11) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/x-flac", type, 12) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/mp3", type, 9) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/x-mpeg", type, 12) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/mpeg3", type, 11) == 0) {
-            return true;
+            is_audio = true;
         } else if (strncmp("audio/x-mp3", type, 11) == 0) {
-            return true;
+            is_audio = true;
         }
-        return false;
+        magic_close(cookie);
+        return is_audio;
     #endif
 }
 
