@@ -226,9 +226,9 @@ static void draw_frame() {
     }
     draw_line(1, y++, DPLAY_WHITE, 0, CHAR_HORIZONTAL);
     tb_printf(2, y++, DPLAY_GREEN, 0, "Controls:");
-    tb_printf(2, y++, DPLAY_WHITE, 0, "'q': quit                                'l': loop");
-    tb_printf(2, y++, DPLAY_WHITE, 0, "'p': play/pause the current song");
-    tb_printf(2, y++, DPLAY_WHITE, 0, "'n': play next song");
+    tb_printf(2, y++, DPLAY_WHITE, 0, "'q': quit                                    'l': loop");
+    tb_printf(2, y++, DPLAY_WHITE, 0, "'p': play/pause the current song             's': shuffle & restart playlist");
+    tb_printf(2, y++, DPLAY_WHITE, 0, "'n': play next song                          'r': restart current song from beginning");
     tb_printf(2, y++, DPLAY_WHITE, 0, "'b': play previous song");
     draw_line(1, y++, DPLAY_WHITE, 0, CHAR_HORIZONTAL);
     return;
@@ -429,6 +429,28 @@ int main_nogui_tui(char *music_folder, struct playlist_conf *playlist) {
                 pthread_mutex_lock(&sd.lock);
                 sd.loop = loop_song;
                 pthread_mutex_unlock(&sd.lock);
+                continue;
+            } else if (ev.ch == 's') {
+                nogui_index=0;
+                nogui_play_next = true;
+                pthread_mutex_lock(&sd.lock);
+                sd.stop = true;
+                pthread_mutex_unlock(&sd.lock);
+                int rc = pthread_join(thread, NULL);
+                assert(!rc);
+                thread_started = false;
+                srand(time(NULL));
+                shuffle(song_list->paths,song_list->data, song_list->count);
+                continue;
+            } else if (ev.ch == 'r') {
+                nogui_index-=1;
+                nogui_play_next = true;
+                pthread_mutex_lock(&sd.lock);
+                sd.stop = true;
+                pthread_mutex_unlock(&sd.lock);
+                int rc = pthread_join(thread, NULL);
+                assert(!rc);
+                thread_started = false;
                 continue;
             }
         }
