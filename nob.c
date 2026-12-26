@@ -325,22 +325,7 @@ int main(int argc, char **argv) {
             cmd_append(&docker_cmd, "rm", "-rf", BUILDDIR"docker_out");
             cmd_run(&docker_cmd);
         }
-        delete_file(BUILDDIR"dplay.o");
-        delete_file(BUILDDIR"miniaudio.o");
-        delete_file(BUILDDIR"misc.o");
-        delete_file(BUILDDIR"misc_nomagic.o");
-        delete_file(BUILDDIR"tty.o");
-        delete_file(BUILDDIR"play.o");
-        delete_file(BUILDDIR"tinyfiledialogs.o");
-        delete_file(BUILDDIR"win32.o");
-        delete_file(BUILDDIR"date.o");
-        delete_file(BUILDDIR"conf.o");
-        delete_file(BUILDDIR"dirtraverse.o");
-        delete_file(BUILDDIR"dbus.o");
-        delete_file(BUILDDIR"raylib.o");
-        delete_file(BUILDDIR"gtk.o");
-        delete_file(BUILDDIR"tui.o");
-        delete_file(BUILDDIR);
+        delete_directory_recursively(BUILDDIR);
         delete_file("dplay");
         delete_file("dplay.exe");
         delete_file("dplay-tty.so");
@@ -735,7 +720,7 @@ int main(int argc, char **argv) {
         #elif defined _WIN32
             cmd_append(&cmd, "./dplay.exe", "--config", ".\\example\\test.conf");
         #else
-            cmd_append(&cmd, "./dplay", "--config", "./example/test.conf");
+            cmd_append(&cmd, "./dplay", "--config", "./example/test.conf", "--raylib");
         #endif
         if (!cmd_run(&cmd)) return 1;
     }

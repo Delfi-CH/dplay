@@ -12,3 +12,4 @@ src/config.h
 !*.conf
 !*.c
 lib*.dll
+src/bundle.h

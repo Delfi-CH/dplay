@@ -1,4 +1,7 @@
 #include "../../dplay.h"
+#ifdef BUILD_BUNLDE
+#include "../../bundle.h"
+#endif
 
 struct song_data sd = {0};
 pthread_t thread;
@@ -6,35 +9,23 @@ int nogui_index = 0;
 bool nogui_play_next = false;
 struct dbus_data *dbus = NULL;
 
-struct spawned_thread {
-    pthread_t thread;
-    struct song_data *sd;
-};
-
-struct song_data *gensongdata(FilePathList fp, int i) {
-    struct song_data *sd = calloc(1, sizeof(struct song_data));
-    sd->song_path = fp.paths[i];
-    sd->song_name = basename(fp.paths[i]);
-    sd->duration = 0.0f;
-    sd->played = 0.0f;
-    sd->ready = false;
-    sd->paused = false;
-    sd->loop = false;
-    sd->shoud_play = false;
-    sd->stop = false;
-    pthread_mutex_init(&sd->lock, NULL);
-    return sd;
+void gensongdata(FilePathList fp, int i) {
+    sd.song_path = fp.paths[i];
+    sd.song_name = basename(fp.paths[i]);
+    sd.duration = 0.0f;
+    sd.played = 0.0f;
+    sd.ready = false;
+    sd.paused = false;
+    sd.loop = false;
+    sd.shoud_play = false;
+    sd.stop = false;
+    pthread_mutex_init(&sd.lock, NULL);
 }
 
-struct spawned_thread *spawn_thread(FilePathList fp, int i) {
-    pthread_t thread;
-    struct song_data *sd = gensongdata(fp, i);
-    int rc = pthread_create(&thread, NULL, playsong, sd);
+void spawn_thread(FilePathList fp, int i) {
+    gensongdata(fp, i);
+    int rc = pthread_create(&thread, NULL, playsong, &sd);
     assert(!rc);
-    struct spawned_thread *spawned = calloc(1, sizeof(struct spawned_thread));
-    spawned->thread = thread;
-    spawned->sd = sd;
-    return spawned;
 }
 
 int main_gui(char *music_folder) {
@@ -43,7 +34,11 @@ int main_gui(char *music_folder) {
         while (music_folder == NULL) {
             music_folder = tinyfd_selectFolderDialog("Select music folder", GetWorkingDirectory());
         }
+        #ifdef BUILD_BUNLDE
+        Font f = LoadFont_AlegreyaRegular();
+        #else
         Font f = LoadFont("res/fonts/Alegreya-Regular.ttf");
+        #endif 
 
         FilePathList fp =  LoadDirectoryFiles(music_folder);
         srand(time(NULL));
@@ -51,30 +46,29 @@ int main_gui(char *music_folder) {
 
         unsigned int nogui_index = 0;
         //bool current_song_running = false;
-        struct spawned_thread *t = spawn_thread(fp, nogui_index);
-        sd = *t->sd;
+        spawn_thread(fp, nogui_index);
         while (true) {
             pthread_mutex_lock(&sd.lock);
                 bool ready = sd.ready;
             pthread_mutex_unlock(&sd.lock);
             if (ready) break;
-            sleep_ms(1);
+            sleep_ms(10);
         }
         
         SetTargetFPS(60);
+        SetExitKey(KEY_Q);
         while (!WindowShouldClose()) {
             pthread_mutex_lock(&sd.lock);
                 bool finished = !sd.shoud_play;
             pthread_mutex_unlock(&sd.lock);
 
             if (finished) {
-                pthread_join(t->thread, NULL);
+                pthread_join(thread, NULL);
                 nogui_index++;
                 if (nogui_index > fp.count) {
                     break;
                 } else {
-                    t = spawn_thread(fp, nogui_index);
-                    sd = *t->sd;
+                    spawn_thread(fp, nogui_index);
                     while (true) {
                         pthread_mutex_lock(&sd.lock);
                             bool ready = sd.ready;
@@ -96,11 +90,23 @@ int main_gui(char *music_folder) {
                     snprintf(textbuf, TEXT_MAXLEN -1, "Duration (%s/%s)", sectomin(sd.played), sectomin(sd.duration));
                 pthread_mutex_unlock(&sd.lock);
                 DrawTextEx(f, textbuf, (Vector2) { 10, 70 }, 35, 0 , WHITE);
+                pthread_mutex_lock(&sd.lock);
+                    snprintf(textbuf, TEXT_MAXLEN -1, "Playing: %s Looping: %s", sd.paused ? "No":  "Yes", sd.loop ? "Yes": "No");
+                pthread_mutex_unlock(&sd.lock);
+                DrawTextEx(f, textbuf, (Vector2) { 10, 105 }, 35, 0 , WHITE);
             EndDrawing();
         }
+        #ifndef BUILD_BUNLDE
         UnloadFont(f);
+        #endif
         CloseWindow();
-        pthread_join(t->thread, NULL);
+        pthread_mutex_lock(&sd.lock);
+        sd.stop = true;
+        pthread_mutex_unlock(&sd.lock);
+        pthread_join(thread, NULL);
+        pthread_mutex_destroy(&sd.lock);
+        dbus_deinit(dbus);
+        audio_shutdown();
         return 0;
     #else
         return 2;
